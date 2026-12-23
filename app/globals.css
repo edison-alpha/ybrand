@@ -1,0 +1,184 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+@theme inline {
+  /* Apple devices use San Francisco, which the glass style is drawn for; everything else gets Inter. */
+  --font-sans: -apple-system, BlinkMacSystemFont, var(--font-inter), Inter, system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-s1: var(--s1);
+  --color-s2: var(--s2);
+  --color-field: var(--in);
+  --color-bd: var(--bd);
+  --color-cardbd: var(--cardbd);
+  --color-t1: var(--t1);
+  --color-t2: var(--t2);
+  --color-t3: var(--t3);
+  --color-ac: var(--ac);
+  --color-acink: var(--acInk);
+  --color-pos: var(--pos);
+  --color-neg: var(--neg);
+  --color-hov: var(--hov);
+  --color-scrim: var(--scrim);
+  --shadow-pop: var(--pop);
+}
+
+@custom-variant phone (@media (max-width: 760px));
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    background: var(--bg);
+  }
+  body {
+    @apply font-sans text-[15px] leading-normal text-t1 antialiased;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+  *,
+  *::before,
+  *::after {
+    min-width: 0;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--t1);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * The one glass material. It blurs and saturates what is behind it, catches light on the top edge and loses it at the
+ * bottom. `glass-clear` lets more through, for small controls floating over content.
+ */
+@layer components {
+  .glass,
+  .glass-flat,
+  .glass-clear {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    backdrop-filter: blur(28px) saturate(190%);
+    box-shadow:
+      inset 0 1px 0 var(--rim),
+      inset 1px 0 0 var(--rim-low),
+      inset -1px 0 0 var(--rim-low),
+      inset 0 -1px 0 var(--rim-low),
+      0 12px 32px var(--drop);
+  }
+  /* For many cards at once on the flat page: nothing behind them to blur, and blurring each one slows phones. */
+  .glass-flat {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .glass-clear {
+    background: var(--glass-clear);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    backdrop-filter: blur(16px) saturate(180%);
+  }
+  /* Over live video the page theme does not apply: the picture can be any colour, so this glass is always dark. */
+  .glass-video {
+    color: #fff;
+    background: rgb(20 22 28 / 0.6);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-clear {
+    background: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .glass-video {
+    background: #14161c;
+  }
+}
+
+/*
+ * Depth from light above: a bright top edge, a soft shade inside the bottom and a thin shadow on the page. The ring keeps
+ * a black brand visible on the black page.
+ */
+.brand-rim {
+  box-shadow:
+    inset 0 0 0 1px rgb(128 128 128 / 0.22),
+    inset 0 1.5px 1px rgb(255 255 255 / 0.38),
+    inset 0 -8px 16px rgb(0 0 0 / 0.2),
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 6px 16px rgb(0 0 0 / 0.1);
+}
+/* The same on a round logo or avatar, like a coin. It lies over the picture and grows with it through --u. */
+.coin {
+  position: relative;
+  box-shadow:
+    0 calc(var(--u) * 1) calc(var(--u) * 2) rgb(0 0 0 / 0.2),
+    0 calc(var(--u) * 3) calc(var(--u) * 7) rgb(0 0 0 / 0.12);
+}
+.coin::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 calc(var(--u) * 0.6) rgb(128 128 128 / 0.28),
+    inset 0 calc(var(--u) * 1.6) calc(var(--u) * 1.4) rgb(255 255 255 / 0.55),
+    inset 0 calc(var(--u) * -3) calc(var(--u) * 5) rgb(0 0 0 / 0.32);
+}
+
+/* The board of the shelf: a flat strip with a lit top edge and a shadow below. */
+.plank {
+  background: var(--plank);
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.55),
+    inset 0 -2px 3px rgb(0 0 0 / 0.14),
+    0 6px 12px rgb(0 0 0 / 0.12);
+}
+
+/* Things arriving on screen, one after the other through animation-delay. */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+}
+.pop-in {
+  animation: pop-in 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pop-in {
+    animation: none;
+  }
+}
+
+/* Loading placeholders (components/ui/skeleton.tsx). */
+@keyframes sk-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+.sk {
+  position: relative;
+  overflow: hidden;
+  background: var(--s2);
+  border-radius: 8px;
+}
+.sk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--t1) 7%, transparent), transparent);
+  animation: sk-sweep 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk::after {
+    animation: none;
+  }
+}

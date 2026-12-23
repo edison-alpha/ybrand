@@ -1,0 +1,69 @@
+/*
+ * SAMA's token names, so its components work unchanged, with ybrand's values. The page is one flat colour and the
+ * companies' logos bring the only colour, so the interface stays ink on glass: the accent is the text colour.
+ */
+:root {
+  --bg: #f2f2f7;
+  --plank: #d9dae2;
+  --s1: #ffffff;
+  --s2: rgb(20 22 30 / 0.08);
+  --in: rgb(20 22 30 / 0.07);
+  --bd: rgb(20 22 30 / 0.14);
+  --cardbd: transparent;
+  --t1: #101218;
+  --t2: #3f434e;
+  --t3: #565b67;
+  --ac: #101218;
+  --acInk: #ffffff;
+  --pos: #0b6b3f;
+  --neg: #b3202a;
+  --hov: rgb(20 22 30 / 0.06);
+  --scrim: rgb(10 12 18 / 0.35);
+  --pop: 0 10px 30px rgb(0 0 0 / 0.14);
+
+  --glass: rgb(255 255 255 / 0.78);
+  --glass-clear: rgb(255 255 255 / 0.6);
+  --glass-solid: #f7f8fa;
+  --rim: rgb(255 255 255 / 0.9);
+  --rim-low: rgb(255 255 255 / 0.35);
+  --drop: rgb(20 24 40 / 0.07);
+  color-scheme: light;
+}
+/* Set by the script in app/layout.tsx, from the choice in Settings or else the device. */
+:root[data-theme="dark"] {
+  --bg: #000000;
+  --plank: #3a3c46;
+  --s1: #16181e;
+  --s2: rgb(255 255 255 / 0.12);
+  --in: rgb(255 255 255 / 0.1);
+  --bd: rgb(255 255 255 / 0.16);
+  --t1: #f6f7f9;
+  --t2: #c9ccd4;
+  --t3: #b0b4be;
+  --ac: #f6f7f9;
+  --acInk: #101218;
+  --pos: #5fe3a1;
+  --neg: #ff9a9e;
+  --hov: rgb(255 255 255 / 0.08);
+  --scrim: rgb(0 0 0 / 0.5);
+  --pop: 0 14px 36px rgb(0 0 0 / 0.5);
+
+  --glass: rgb(44 44 50 / 0.66);
+  --glass-clear: rgb(58 58 66 / 0.58);
+  --glass-solid: #1a1c23;
+  --rim: rgb(255 255 255 / 0.28);
+  --rim-low: rgb(255 255 255 / 0.08);
+  --drop: rgb(0 0 0 / 0.35);
+  color-scheme: dark;
+}
+
+/* CoinGecko credit: dark-text logo on light surfaces, white-text one on dark. */
+.cg-on-dark {
+  display: none;
+}
+[data-theme="dark"] .cg-on-light {
+  display: none;
+}
+[data-theme="dark"] .cg-on-dark {
+  display: inline-block;
+}
