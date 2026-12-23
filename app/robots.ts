@@ -4,6 +4,6 @@ import { SITE_URL } from "@/lib/site";
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: { userAgent: "*", disallow: ["/yours", "/settings", "/shelf"] },
-    sitemap: SITE_URL ? `${SITE_URL}/sitemap.xml` : undefined,
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

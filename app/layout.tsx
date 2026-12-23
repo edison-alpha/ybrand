@@ -10,7 +10,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  metadataBase: SITE_URL ? new URL(SITE_URL) : undefined,
+  metadataBase: new URL(SITE_URL),
   openGraph: { siteName: "ybrand", type: "website" },
   twitter: { card: "summary_large_image" },
   title: { default: "ybrand: be more than a customer", template: "%s · ybrand" },

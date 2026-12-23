@@ -35,7 +35,7 @@ so a new domain has to be added there. In development the browser goes through `
 
 ## Deploy
 
-On Vercel, set `NEXT_PUBLIC_PRIVY_APP_ID` and `NEXT_PUBLIC_SITE_URL`. `vercel.json` runs the pages in Singapore, next to
+On Vercel, set `NEXT_PUBLIC_PRIVY_APP_ID`. `vercel.json` runs the pages in Singapore, next to
 the backend.
 
 Token issuers do not serve the US and some other countries. The app says so but does not block anyone.
