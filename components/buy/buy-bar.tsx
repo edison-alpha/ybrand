@@ -141,7 +141,7 @@ function Sheet({
 
       <AmountDial
         className="mt-1 -mb-1 h-16"
-        label="Amount in dollars, on a dial"
+        label="Slide to choose an amount"
         value={Number(big) || 0}
         onPreview={(n) => setHover(n == null ? null : String(n))}
         onChange={(n) => {
