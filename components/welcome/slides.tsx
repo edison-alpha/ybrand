@@ -104,12 +104,12 @@ const PILL =
 export function First() {
   return (
     <>
-      <Art name="coin-starbucks" x={43} y={-34} w={19} turn={8} depth={0.5} delay={0.4} />
-      <Art name="coin-nike" x={-42} y={-32} w={20} turn={-8} depth={0.35} delay={0.32} />
+      <Art name="coin-starbucks" x={38} y={-37} w={18} turn={8} depth={0.5} delay={0.4} />
+      <Art name="coin-nike" x={-37} y={-36} w={19} turn={-8} depth={0.35} delay={0.32} />
       <Art name="y" x={0} y={-1} w={66} turn={-4} depth={0.1} delay={0.05} />
       <Art name="coin-apple" x={-37} y={30} w={19} turn={10} depth={0.55} delay={0.48} />
       <Art name="coin-coca-cola" x={39} y={27} w={18} turn={-6} depth={0.4} delay={0.54} />
-      <Art name="burst" edge x={0} y={-37} w={26} depth={0.3} />
+      <Art name="burst" edge x={0} y={-3} w={22} depth={0.3} />
     </>
   );
 }

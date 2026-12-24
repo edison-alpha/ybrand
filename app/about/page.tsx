@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import Link from "next/link";
 import { Page, PageTitle } from "@/components/shell/page";
-import { Card } from "@/components/ui/card";
+import { Part, Parts } from "@/components/shell/part";
 
 export const metadata: Metadata = {
   title: "How it works",
@@ -18,7 +18,7 @@ export default function AboutPage() {
         </PageTitle>
       }
     >
-      <div className="grid gap-3.5 lg:grid-cols-2 lg:gap-5">
+      <Parts>
         <Part title="What you buy">
           <p>
             A token on the Solana network, made by an outside issuer such as xStocks or Ondo. It follows the
@@ -67,16 +67,15 @@ export default function AboutPage() {
           </p>
           <p>Your shelf, your picture and your settings stay on this device. We don&apos;t have a copy.</p>
         </Part>
-      </div>
+      </Parts>
+      <p className="mt-6 flex justify-center gap-2 text-[15px] text-t2">
+        <Link href="/terms" className="grid h-11 place-items-center px-3 underline">
+          Terms
+        </Link>
+        <Link href="/privacy" className="grid h-11 place-items-center px-3 underline">
+          Privacy
+        </Link>
+      </p>
     </Page>
-  );
-}
-
-function Part({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <Card className="grid content-start gap-2.5 text-[17px] lg:p-7">
-      <h2 className="text-[20px] font-bold tracking-tight">{title}</h2>
-      {children}
-    </Card>
   );
 }

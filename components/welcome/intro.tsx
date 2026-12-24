@@ -190,10 +190,13 @@ export function Intro({
               {signedIn ? "Open my wallet" : "Look around first"}
             </button>
             <p className="mt-3 text-center text-[13px] leading-snug text-t2">
-              You buy a token that follows the share price, with no voting rights. Prices can fall. Not
-              offered to people in the US and some other countries. Not affiliated with the brands shown.{" "}
-              <Link href="/about" className="whitespace-nowrap underline">
-                How it works
+              By continuing you agree to the{" "}
+              <Link href="/terms" className="underline">
+                Terms
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy" className="underline">
+                Privacy
               </Link>
             </p>
           </motion.div>
