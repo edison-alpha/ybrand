@@ -3,10 +3,10 @@
 import { motion } from "motion/react";
 import { useId } from "react";
 
-const BOWL = "M20 12C11 19 14 33 27 33C36 33 42 27 46 18";
-const STEM = "M50 13C51 25 49 36 43 45C38 52 31 55 23 53";
-const WEIGHT = 13.5;
-const GAP = 4;
+export const BOWL = "M20 12C11 19 14 33 27 33C36 33 42 27 46 18";
+export const STEM = "M50 13C51 25 49 36 43 45C38 52 31 55 23 53";
+export const WEIGHT = 13.5;
+export const GAP = 4;
 
 /**
  * The ybrand mark: a "y" made of two pieces that lock together. The gap is the second piece, drawn wider, cut out of

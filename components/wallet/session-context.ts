@@ -10,7 +10,7 @@ export type SessionState = {
   address: string | null;
   name: string | null;
   signIn: () => Promise<void>;
-  signOut: () => void;
+  signOut: () => Promise<void>;
   /** Signs base64 transaction bytes and returns them signed, without sending. */
   sign: (transaction: string) => Promise<string>;
   /** Bearer token for ybrand's own API. */
@@ -22,7 +22,7 @@ export const SIGNED_OUT: SessionState = {
   address: null,
   name: null,
   signIn: async () => undefined,
-  signOut: () => undefined,
+  signOut: async () => undefined,
   sign: async () => {
     throw new Error("Sign in first.");
   },

@@ -1,16 +1,18 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { BrandList, type Row } from "@/components/home/brand-list";
-import { SettingsLink } from "@/components/settings/avatar";
+import { HomeArt } from "@/components/home/home-art";
+import { PhoneHero } from "@/components/home/phone-hero";
 import { Page } from "@/components/shell/page";
 import { api } from "@/lib/api";
 import { CATALOG, savedLogo } from "@/lib/catalog";
-import { WELCOMED } from "@/lib/welcome";
+import { INSIDE } from "@/lib/welcome";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  if (!(await cookies()).has(WELCOMED)) redirect("/welcome");
+  // Every visit starts at the welcome screens; they pass someone who is signed in straight on to here.
+  if (!(await cookies()).has(INSIDE)) redirect("/welcome");
   // Without prices the list is still useful, so an outage must not take the page down.
   const live = await api.markets().catch(() => []);
   const rows = CATALOG.map((c): Row => {
@@ -27,20 +29,23 @@ export default async function Home() {
     };
   });
   return (
-    <Page className="max-w-200">
-      <BrandList rows={rows}>
-        <div className="flex items-start justify-between gap-3">
-          <h1 className="px-1 text-[28px] leading-[1.12] font-bold tracking-tight text-balance lg:px-0 lg:text-[52px]">
-            Be more than a customer.
-          </h1>
-          <span className="shrink-0 lg:hidden">
-            <SettingsLink />
-          </span>
-        </div>
-        <p className="mt-1.5 px-1 text-[16px] text-balance text-t2 lg:mt-3 lg:px-0 lg:text-[19px]">
-          Pick a brand you love and own a piece from $1.
-        </p>
-      </BrandList>
+    <Page
+      hero={
+        <>
+          <PhoneHero />
+          <div className="relative min-h-56 max-lg:hidden">
+            <h1 className="max-w-120 pt-5 text-[54px] leading-[1.02] font-extrabold tracking-[-0.045em] text-balance">
+              Be more than a customer
+            </h1>
+            <p className="mt-3 text-[18px] leading-snug font-medium">
+              Pick a brand you love and own a piece from $1.
+            </p>
+            <HomeArt />
+          </div>
+        </>
+      }
+    >
+      <BrandList rows={rows} />
     </Page>
   );
 }

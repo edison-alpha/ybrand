@@ -6,7 +6,8 @@ import { CompanyLogo } from "@/components/brand/company-logo";
 import { Icon } from "@/components/icons/icon";
 import { Button } from "@/components/ui/button";
 import { RollingNumber } from "@/components/ui/rolling-number";
-import type { WelcomeBrand } from "@/components/welcome/intro";
+import { Backdrop } from "@/components/welcome/backdrop";
+import type { WelcomeBrand } from "@/components/welcome/slides";
 import { Words } from "@/components/welcome/words";
 import { DEFAULT_START, PICKS, START, useLocalText } from "@/lib/hooks/use-local-flag";
 
@@ -35,115 +36,118 @@ export function Setup({
   };
 
   return (
-    <div className="flex min-h-dvh flex-col px-5 pt-[max(16px,env(safe-area-inset-top))]">
-      <div className="flex h-11 items-center gap-3">
-        {step > 0 && (
-          <button
-            type="button"
-            aria-label="Back"
-            onClick={() => go(step - 1)}
-            className="glass-flat grid size-11 shrink-0 place-items-center rounded-full transition active:scale-95"
-          >
-            <Icon name="chev-left" />
-          </button>
-        )}
-        <div
-          role="progressbar"
-          aria-label="Setup"
-          aria-valuemin={1}
-          aria-valuemax={STEPS}
-          aria-valuenow={step + 1}
-          className="flex flex-1 gap-2"
-        >
-          {Array.from({ length: STEPS }, (_, i) => (
-            <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-s2">
-              <motion.span
-                className="block h-full origin-left rounded-full bg-t1"
-                initial={false}
-                animate={{ scaleX: i <= step ? 1 : 0 }}
-                transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}
-              />
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <AnimatePresence mode="wait" initial={false} custom={forward}>
-        <motion.div
-          key={step}
-          className="flex flex-1 flex-col"
-          custom={forward}
-          variants={{
-            enter: (f: boolean) => ({ opacity: 0, x: f ? 40 : -40 }),
-            here: { opacity: 1, x: 0 },
-            leave: (f: boolean) => ({ opacity: 0, x: f ? -40 : 40 }),
-          }}
-          initial="enter"
-          animate="here"
-          exit="leave"
-          transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
-        >
-          {step === 0 ? (
-            <Step
-              title="Which brands do you use?"
-              text="We'll put them first on your home screen."
-              action={
-                <Button variant="primary" wide className="rounded-full" onClick={() => go(1)}>
-                  {picks.length ? "Continue" : "Skip"}
-                </Button>
-              }
+    <>
+      <Backdrop />
+      <div className="relative mt-20 flex min-h-[calc(100dvh-80px)] flex-col overflow-clip rounded-t-[40px] bg-bg px-5 pt-5 lg:my-12 lg:min-h-[calc(100dvh-96px)] lg:rounded-[40px]">
+        <div className="flex h-11 items-center gap-3">
+          {step > 0 && (
+            <button
+              type="button"
+              aria-label="Back"
+              onClick={() => go(step - 1)}
+              className="glass-flat grid size-11 shrink-0 place-items-center rounded-full transition active:scale-95"
             >
-              <Picker
-                brands={brands}
-                picks={picks}
-                onToggle={(id) =>
-                  savePicks((picks.includes(id) ? picks.filter((p) => p !== id) : [...picks, id]).join(","))
-                }
-              />
-            </Step>
-          ) : step === 1 ? (
-            <Step
-              title="How big is your first piece?"
-              text="We fill this in when you buy. You can change it every time."
-              action={
-                <Button
-                  variant="primary"
-                  wide
-                  className="rounded-full"
-                  onClick={() => {
-                    saveStart(String(amount));
-                    go(2);
-                  }}
-                >
-                  Continue
-                </Button>
-              }
-            >
-              <Ruler value={amount} onChange={(n) => saveStart(String(n))} />
-            </Step>
-          ) : (
-            <Step
-              title={`You're all set${name ? `, ${name.split(" ")[0]}` : ""}`}
-              text="Add USDC when you're ready for your first piece. Until then, look around."
-              action={
-                <>
-                  <Button variant="primary" wide className="rounded-full" onClick={() => onDone("/")}>
-                    See the brands
-                  </Button>
-                  <Button wide className="mt-2.5 rounded-full" onClick={() => onDone("/yours")}>
-                    Add USDC
-                  </Button>
-                </>
-              }
-            >
-              <Finale
-                brands={picks.length ? brands.filter((b) => picks.includes(b.id)) : brands.slice(0, 5)}
-              />
-            </Step>
+              <Icon name="chev-left" />
+            </button>
           )}
-        </motion.div>
-      </AnimatePresence>
-    </div>
+          <div
+            role="progressbar"
+            aria-label="Setup"
+            aria-valuemin={1}
+            aria-valuemax={STEPS}
+            aria-valuenow={step + 1}
+            className="flex flex-1 gap-2"
+          >
+            {Array.from({ length: STEPS }, (_, i) => (
+              <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-s2">
+                <motion.span
+                  className="block h-full origin-left rounded-full bg-t1"
+                  initial={false}
+                  animate={{ scaleX: i <= step ? 1 : 0 }}
+                  transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}
+                />
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <AnimatePresence mode="wait" initial={false} custom={forward}>
+          <motion.div
+            key={step}
+            className="flex flex-1 flex-col"
+            custom={forward}
+            variants={{
+              enter: (f: boolean) => ({ opacity: 0, x: f ? 40 : -40 }),
+              here: { opacity: 1, x: 0 },
+              leave: (f: boolean) => ({ opacity: 0, x: f ? -40 : 40 }),
+            }}
+            initial="enter"
+            animate="here"
+            exit="leave"
+            transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
+          >
+            {step === 0 ? (
+              <Step
+                title="Which brands do you use?"
+                text="We'll put them first on your home screen."
+                action={
+                  <Button variant="primary" wide className="rounded-full" onClick={() => go(1)}>
+                    {picks.length ? "Continue" : "Skip"}
+                  </Button>
+                }
+              >
+                <Picker
+                  brands={brands}
+                  picks={picks}
+                  onToggle={(id) =>
+                    savePicks((picks.includes(id) ? picks.filter((p) => p !== id) : [...picks, id]).join(","))
+                  }
+                />
+              </Step>
+            ) : step === 1 ? (
+              <Step
+                title="How big is your first piece?"
+                text="We fill this in when you buy. You can change it every time."
+                action={
+                  <Button
+                    variant="primary"
+                    wide
+                    className="rounded-full"
+                    onClick={() => {
+                      saveStart(String(amount));
+                      go(2);
+                    }}
+                  >
+                    Continue
+                  </Button>
+                }
+              >
+                <Ruler value={amount} onChange={(n) => saveStart(String(n))} />
+              </Step>
+            ) : (
+              <Step
+                title={`You're all set${name ? `, ${name.split(" ")[0]}` : ""}`}
+                text="Add USDC when you're ready for your first piece. Until then, look around."
+                action={
+                  <>
+                    <Button variant="primary" wide className="rounded-full" onClick={() => onDone("/")}>
+                      See the brands
+                    </Button>
+                    <Button wide className="mt-2.5 rounded-full" onClick={() => onDone("/yours")}>
+                      Add USDC
+                    </Button>
+                  </>
+                }
+              >
+                <Finale
+                  brands={picks.length ? brands.filter((b) => picks.includes(b.id)) : brands.slice(0, 5)}
+                />
+              </Step>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </>
   );
 }
 
@@ -163,7 +167,7 @@ function Step(p: { title: string; text: string; action: ReactNode; children: Rea
 }
 
 export function Picker(p: {
-  brands: Omit<WelcomeBrand, "price">[];
+  brands: Pick<WelcomeBrand, "id" | "name" | "image">[];
   picks: string[];
   onToggle: (id: string) => void;
 }) {

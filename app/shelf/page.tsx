@@ -6,8 +6,7 @@ export const metadata: Metadata = { title: "My shelf" };
 
 export default function ShelfPage() {
   return (
-    <Page>
-      <PageTitle>My shelf</PageTitle>
+    <Page hero={<PageTitle text="Every brand you find lands here.">My shelf</PageTitle>}>
       <Shelf />
     </Page>
   );

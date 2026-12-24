@@ -1,6 +1,6 @@
 /*
- * SAMA's token names, so its components work unchanged, with ybrand's values. The page is one flat colour and the
- * companies' logos bring the only colour, so the interface stays ink on glass: the accent is the text colour.
+ * SAMA's token names, so its components work unchanged, with ybrand's values. The interface is ink on glass with one
+ * colour of its own, the blue of the app icon, kept for what can be pressed or is filling up.
  */
 :root {
   --bg: #f2f2f7;
@@ -13,7 +13,7 @@
   --t1: #101218;
   --t2: #3f434e;
   --t3: #565b67;
-  --ac: #101218;
+  --ac: #1434cb;
   --acInk: #ffffff;
   --pos: #0b6b3f;
   --neg: #b3202a;
@@ -40,8 +40,8 @@
   --t1: #f6f7f9;
   --t2: #c9ccd4;
   --t3: #b0b4be;
-  --ac: #f6f7f9;
-  --acInk: #101218;
+  --ac: #2f4fe6;
+  --acInk: #ffffff;
   --pos: #5fe3a1;
   --neg: #ff9a9e;
   --hov: rgb(255 255 255 / 0.08);

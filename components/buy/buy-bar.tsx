@@ -46,7 +46,7 @@ export function BuyPanel(p: Props) {
   const [turn, setTurn] = useState(0);
   const title = useId();
   return (
-    <Card aria-labelledby={title} className="p-6">
+    <Card aria-labelledby={title} className="bg-s1 p-6">
       <DismissContext.Provider value={() => setTurn((n) => n + 1)}>
         <Sheet key={turn} {...p} title={title} beside />
       </DismissContext.Provider>
@@ -184,8 +184,9 @@ function Sheet({
       </div>
       <p className="mt-4 text-center text-[13px] leading-relaxed text-t2">
         You get a token issued by {issuer} that follows the share price. It has no voting rights, its price
-        can fall, and it isn&apos;t offered to people in the US and some other countries.{" "}
-        <Link href="/about" className="underline">
+        can fall, and it isn&apos;t offered to people in the US and some other countries. ybrand isn&apos;t
+        affiliated with the company.{" "}
+        <Link href="/about" className="whitespace-nowrap underline">
           How it works
         </Link>
       </p>

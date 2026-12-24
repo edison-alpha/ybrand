@@ -3,12 +3,13 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Holding, Holdings } from "@ybrand/sdk";
 import { CompanyLogo, USDC_LOGO } from "@/components/brand/company-logo";
 import { ActionIcon } from "@/components/icons/action-icon";
 import { useLogos } from "@/components/brand/use-logos";
 import { SettingsLink } from "@/components/settings/avatar";
+import { Page } from "@/components/shell/page";
 import { useToast } from "@/components/shell/toast-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -36,22 +37,38 @@ export function Yours() {
     if (signedOut) router.replace("/welcome?next=/yours");
   }, [signedOut, router]);
 
+  return address ? (
+    <Portfolio address={address} />
+  ) : (
+    <Page
+      hero={
+        <Top>
+          <Skeleton className="h-14 w-44" />
+        </Top>
+      }
+    >
+      <Card flush role="status" aria-label="Loading your account">
+        <SkeletonRow />
+        <SkeletonRow />
+      </Card>
+    </Page>
+  );
+}
+
+/** Title and avatar, with the total standing on the hills below them. */
+function Top({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
   return (
     <>
-      <div className="flex items-end justify-between gap-3 px-1 lg:px-0">
-        <h1 className="text-[30px] leading-tight font-bold tracking-tight lg:text-[40px]">Wallet</h1>
+      <div className="flex items-center justify-between gap-3 lg:justify-center">
+        <h1 className="text-[34px] leading-none font-extrabold tracking-[-0.045em] lg:text-[24px] lg:tracking-tight">
+          Wallet
+        </h1>
         <span className="shrink-0 lg:hidden">
           <SettingsLink />
         </span>
       </div>
-      {address ? (
-        <Portfolio address={address} />
-      ) : (
-        <Card className="mt-5" role="status" aria-label="Loading your account">
-          <Skeleton className="h-10 w-40" />
-          <SkeletonRow className="mt-4" />
-        </Card>
-      )}
+      <div className="mt-7 grid min-h-19 place-items-center lg:mt-2 lg:min-h-21">{children}</div>
+      {actions}
     </>
   );
 }
@@ -67,13 +84,31 @@ function Portfolio({ address }: { address: string }) {
   const stocks = (data?.stocks ?? []).map((s) => ({ ...s, icon: (s.brand && logos[s.brand]) || s.icon }));
   const total = money(stocks.reduce((n, s) => n + (s.usd ?? 0), data?.usdc ?? 0));
   const close = () => setSheet(null);
+  const actions = (
+    <div className="mx-auto mt-6 grid max-w-110 lg:mt-5 grid-cols-3 gap-2.5">
+      {ACTIONS.map((a) => (
+        <button
+          key={a.key}
+          type="button"
+          disabled={a.key !== "add" && !data}
+          onClick={() => setSheet(a.key)}
+          className="puff flex h-21 flex-col items-center justify-center gap-1.5 rounded-[26px] bg-white text-[16px] font-bold text-[#101218] transition text-shadow-none active:scale-95 lg:hover:-translate-y-1 disabled:opacity-60"
+        >
+          <span className="grid">
+            <ActionIcon kind={a.key} />
+          </span>
+          {a.label}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
-    <div className="lg:mt-7 lg:grid lg:grid-cols-[400px_minmax(0,1fr)] lg:items-start lg:gap-6">
-      <div className="glass rounded-[28px] max-lg:bg-transparent max-lg:shadow-none max-lg:backdrop-filter-none lg:sticky lg:top-23 lg:p-6">
-        <div className="mt-8 grid min-h-17 place-items-center lg:mt-4">
+    <Page
+      hero={
+        <Top actions={actions}>
           {data ? (
-            <p className="text-[56px] leading-none font-bold tracking-tight">
+            <p className="text-[68px] leading-none font-extrabold tracking-[-0.045em] lg:text-[80px]">
               <span className="sr-only">Everything you have is worth {total}</span>
               <RollingNumber value={total} />
             </p>
@@ -87,27 +122,12 @@ function Portfolio({ address }: { address: string }) {
           ) : (
             <Skeleton className="h-14 w-44" />
           )}
-        </div>
-
-        <div className="mt-7 grid grid-cols-3 gap-2">
-          {ACTIONS.map((a) => (
-            <button
-              key={a.key}
-              type="button"
-              disabled={a.key !== "add" && !data}
-              onClick={() => setSheet(a.key)}
-              className="glass-flat flex h-21 flex-col items-center justify-center gap-1.5 rounded-[22px] text-[16px] font-semibold transition active:scale-95 lg:bg-s2 lg:shadow-none lg:hover:bg-hov disabled:opacity-45"
-            >
-              <span className="grid text-t2">
-                <ActionIcon kind={a.key} />
-              </span>
-              {a.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-6 grid gap-3.5 lg:mt-0">
+        </Top>
+      }
+    >
+      <div
+        className={`grid items-start gap-3.5 lg:gap-5 ${data && data.usdc > 0 ? "lg:grid-cols-[392px_minmax(0,1fr)]" : ""}`}
+      >
         {!data && !error && (
           <Card flush role="status" aria-label="Loading what you own">
             <SkeletonRow />
@@ -117,7 +137,7 @@ function Portfolio({ address }: { address: string }) {
         {data && data.usdc > 0 && (
           <Card flush>
             <div className="flex items-center gap-3.5 px-3 py-2.5">
-              <CompanyLogo src={USDC_LOGO} name="USDC" />
+              <CompanyLogo src={USDC_LOGO} name="USDC" size={52} />
               <span className="flex-1">
                 <span className="block text-[17px] font-semibold">USDC</span>
                 <span className="block text-[14px] text-t2">Ready to spend</span>
@@ -155,7 +175,7 @@ function Portfolio({ address }: { address: string }) {
       {sheet === "add" && <AddUsdc address={address} onClose={close} />}
       {sheet === "send" && data && <Send data={data} onClose={close} onAdd={() => setSheet("add")} />}
       {sheet === "swap" && data && <Swap data={data} onClose={close} onAdd={() => setSheet("add")} />}
-    </div>
+    </Page>
   );
 }
 
@@ -163,7 +183,7 @@ function HoldingRow({ s }: { s: Holding }) {
   const name = (s.brand && inCatalog(s.brand)?.name) || s.name;
   const body = (
     <>
-      <CompanyLogo src={s.icon} name={name} />
+      <CompanyLogo src={s.icon} name={name} brand={s.brand} size={52} />
       <span className="flex-1">
         <span className="block truncate text-[17px] font-semibold">{name}</span>
         <span className="block text-[14px] text-t2 tabular-nums">

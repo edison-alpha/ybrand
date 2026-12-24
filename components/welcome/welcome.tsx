@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/shell/logo";
 import { useSession } from "@/components/wallet/session-context";
-import { Intro, type WelcomeBrand } from "@/components/welcome/intro";
+import { Intro } from "@/components/welcome/intro";
 import { Setup } from "@/components/welcome/setup";
-import { WELCOMED } from "@/lib/welcome";
+import type { WelcomeBrand } from "@/components/welcome/slides";
+import { enterApp } from "@/lib/welcome";
 
 /** The logo stays at least this long, and at most `SPLASH_MAX` when the sign-in SDK is slow to load. */
 const SPLASH_MIN = 900;
@@ -20,19 +21,23 @@ const SPLASH_MAX = 2_500;
 export function Welcome({
   brands,
   returning,
+  show,
   next,
 }: {
   brands: WelcomeBrand[];
   /** This browser has been through here before: signing in goes straight back to the app. */
   returning: boolean;
+  /** Asked for from inside the app: no logo first, and being signed in does not move it on. */
+  show: boolean;
   next: "/" | "/yours";
 }) {
   const router = useRouter();
   const { ready, address, name } = useSession();
-  const [time, setTime] = useState<"early" | "settled" | "late">("early");
+  const [time, setTime] = useState<"early" | "settled" | "late">(show ? "late" : "early");
   const [fromGoogle, setFromGoogle] = useState(false);
 
   useEffect(() => {
+    if (show) return;
     setFromGoogle(window.location.search.includes("privy_oauth"));
     const a = setTimeout(() => setTime("settled"), SPLASH_MIN);
     const b = setTimeout(() => setTime("late"), SPLASH_MAX);
@@ -40,25 +45,29 @@ export function Welcome({
       clearTimeout(a);
       clearTimeout(b);
     };
-  }, []);
+  }, [show]);
 
-  const skipSetup = returning && !!address;
+  const skipSetup = returning && !show && !!address;
   useEffect(() => {
-    if (skipSetup) router.replace(next);
+    if (!skipSetup) return;
+    enterApp();
+    router.replace(next);
   }, [skipSetup, next, router]);
 
   const leave = (path: "/" | "/yours") => {
-    document.cookie = `${WELCOMED}=1; path=/; max-age=31536000; samesite=lax`;
+    enterApp();
     router.replace(path);
   };
 
   // Coming back from Google, the login must not flash up again while the session is still being set up.
   const splash = time === "early" || skipSetup || (!ready && (fromGoogle || time !== "late"));
-  const view = splash ? "splash" : address ? "setup" : "login";
+  const view = splash ? "splash" : address && !show ? "setup" : "login";
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className={`mx-auto max-w-120 overflow-x-clip ${view === "login" ? "lg:max-w-292" : ""}`}>
+      <main
+        className={`welcome mx-auto max-w-120 overflow-x-clip ${view === "login" ? "lg:max-w-[calc(1168px*var(--k))] lg:overflow-x-visible" : ""}`}
+      >
         <AnimatePresence mode="wait">
           {view === "splash" ? (
             <motion.div
@@ -76,7 +85,7 @@ export function Welcome({
               {view === "setup" ? (
                 <Setup brands={brands} name={name} onDone={leave} />
               ) : (
-                <Intro brands={brands} onSkip={() => leave("/")} />
+                <Intro brands={brands} signedIn={!!address} onLeave={leave} />
               )}
             </motion.div>
           )}

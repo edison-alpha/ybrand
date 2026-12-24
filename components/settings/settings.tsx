@@ -2,6 +2,7 @@
 
 import { motion, MotionConfig } from "motion/react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useId, useState, type ReactNode } from "react";
 import { CompanyLogo } from "@/components/brand/company-logo";
 import { useLogos } from "@/components/brand/use-logos";
@@ -16,6 +17,7 @@ import { GoogleButton } from "@/components/wallet/google-button";
 import { useSession } from "@/components/wallet/session-context";
 import { Picker, Ruler } from "@/components/welcome/setup";
 import { CATALOG } from "@/lib/catalog";
+import { leaveApp, SHOW_WELCOME } from "@/lib/welcome";
 import { shortAddress } from "@/lib/format";
 import {
   BY_HAND,
@@ -39,9 +41,9 @@ export function Settings() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="lg:mt-9 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start lg:gap-12">
+      <div className="lg:mt-3 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start lg:gap-12">
         <div className="lg:sticky lg:top-26">
-          <div className="mt-6 lg:mt-0">
+          <div className="mt-2 lg:mt-0">
             <AvatarEditor />
           </div>
           <Account />
@@ -183,13 +185,27 @@ function Account() {
 
 function SignOut({ className }: { className: string }) {
   const { address, signOut } = useSession();
+  const router = useRouter();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
   if (!address) return null;
   return (
     <button
       type="button"
-      onClick={signOut}
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          await signOut();
+          leaveApp();
+          router.replace(SHOW_WELCOME);
+        } catch {
+          toast.show("Signing out didn't work. Try again.", { error: true });
+          setBusy(false);
+        }
+      }}
       className={cx(
-        "glass-flat mt-7 h-13 w-full rounded-full text-base font-semibold text-neg transition active:scale-[.98]",
+        "glass-flat mt-7 h-13 w-full rounded-full text-base font-semibold text-neg transition active:scale-[.98] disabled:opacity-60",
         className,
       )}
     >

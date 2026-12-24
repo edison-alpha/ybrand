@@ -2,12 +2,16 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { preload } from "react-dom";
 import { Welcome } from "@/components/welcome/welcome";
+import { art, FIRST } from "@/lib/welcome-art";
 import { api } from "@/lib/api";
 import { CATALOG, savedLogo } from "@/lib/catalog";
 import { WELCOMED } from "@/lib/welcome";
 
 /** Search engines and first visits land here, so it carries the main title. */
-export const metadata: Metadata = { title: { absolute: "ybrand: be more than a customer" } };
+export const metadata: Metadata = {
+  title: { absolute: "ybrand: be more than a customer" },
+  alternates: { canonical: "/welcome" },
+};
 
 export default async function WelcomePage({
   searchParams,
@@ -22,11 +26,18 @@ export default async function WelcomePage({
       name: c.name,
       image: m?.image ?? savedLogo(c.id),
       price: m?.price ?? null,
+      change: m?.change ?? null,
     };
   });
-  // The first slide throws these logos on screen right after the splash, so fetch them while it is showing.
-  for (const b of brands.slice(0, 7)) if (b.image) preload(b.image, { as: "image", fetchPriority: "high" });
+  // The first slide throws these on screen right after the splash, so fetch them while it is showing.
+  for (const name of FIRST) preload(art(name), { as: "image", fetchPriority: "high" });
   return (
-    <Welcome brands={brands} returning={jar.has(WELCOMED)} next={query.next === "/yours" ? "/yours" : "/"} />
+    <Welcome
+      brands={brands}
+      returning={jar.has(WELCOMED)}
+      // Google comes back to the address it left from, and then the sign-in has to go on.
+      show={"show" in query && !("privy_oauth_code" in query)}
+      next={query.next === "/yours" ? "/yours" : "/"}
+    />
   );
 }

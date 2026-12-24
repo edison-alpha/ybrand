@@ -1,13 +1,14 @@
 import { ApiError, type Brand, type Point, type Token } from "@ybrand/sdk";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { cache, Suspense } from "react";
+import { cache, Suspense, type CSSProperties } from "react";
 import { BuyBar, BuyPanel } from "@/components/buy/buy-bar";
 import { CoinGeckoCredit } from "@/components/brand/coingecko";
 import { CompanyLogo } from "@/components/brand/company-logo";
-import { BigPrice, PriceHero } from "@/components/brand/price-hero";
+import { LivePrice, PriceChart, PriceRoom } from "@/components/brand/price-hero";
 import { YourPosition } from "@/components/brand/your-position";
 import { BackLink } from "@/components/shell/back-link";
+import { Hills, Sheet, WIDTH } from "@/components/shell/page";
 import { Card } from "@/components/ui/card";
 import { DetailRow } from "@/components/ui/detail-row";
 import { Retry } from "@/components/ui/retry";
@@ -52,67 +53,77 @@ export default async function BrandPage({ params }: Props) {
 
   return (
     <>
-      <main className="mx-auto max-w-160 px-4 pb-36 lg:grid lg:max-w-292 lg:grid-cols-[minmax(0,1fr)_392px] lg:items-start lg:gap-6 lg:px-8 lg:pt-6 lg:pb-20">
-        <div className="flex flex-col gap-3.5 lg:gap-5">
-          <header
-            style={brandSurface(inCatalog(r.id)?.color)}
-            className="brand-rim -mx-4 rounded-b-[40px] bg-s1 px-5 pt-[max(14px,env(safe-area-inset-top))] pb-5 sm:mx-0 sm:mt-4 sm:rounded-[40px] lg:mt-0 lg:px-8 lg:pt-7 lg:pb-7"
-          >
-            <BackLink className="glass-clear" />
-            <div className="mt-4 mb-5 flex items-center gap-3.5">
-              <CompanyLogo src={r.image} name={name} size={64} />
-              <div>
-                <h1 className="text-[26px] leading-tight font-bold tracking-tight lg:text-[34px]">{name}</h1>
-                <p className="text-[15px] text-t2">{r.symbol.toUpperCase()}</p>
+      <main>
+        <PriceRoom>
+          <Hills>
+            <div className={WIDTH}>
+              <BackLink className="bg-s2 max-lg:absolute" />
+              <div className="flex flex-col items-center gap-3 text-center lg:mt-3 lg:flex-row lg:gap-8 lg:text-left">
+                <span className="pop-in lg:text-[60px]">
+                  <CompanyLogo src={r.image} name={name} brand={r.id} size="clamp(136px, 11vw, 152px)" />
+                </span>
+                <div>
+                  <h1 className="text-[26px] leading-tight font-extrabold tracking-[-0.035em] lg:text-[34px]">
+                    {name} <span className="font-semibold opacity-85">{r.symbol.toUpperCase()}</span>
+                  </h1>
+                  <LivePrice now={now} />
+                </div>
               </div>
             </div>
-            <Suspense
-              fallback={
-                <>
-                  <BigPrice value={now} />
-                  <Skeleton className="mt-6 h-68 w-full lg:h-96 rounded-3xl" />
-                </>
-              }
-            >
-              <Hero points={points} name={name} now={now} />
-            </Suspense>
-          </header>
+          </Hills>
+          <Sheet>
+            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_392px] lg:items-start lg:gap-6">
+              <div className="flex flex-col gap-3.5 lg:gap-5">
+                <Suspense fallback={<Skeleton className="h-68 w-full rounded-[32px]! lg:h-100" />}>
+                  <Chart
+                    points={points}
+                    name={name}
+                    now={now}
+                    surface={brandSurface(inCatalog(r.id)?.color)}
+                  />
+                </Suspense>
 
-          <YourPosition brand={r.id} className="lg:hidden" />
+                <YourPosition brand={r.id} className="lg:hidden" />
 
-          <Suspense fallback={<Skeleton className="h-36 w-full rounded-[28px]" />}>
-            <Facts id={r.id} tokens={tokens} />
-          </Suspense>
+                <Suspense fallback={<Skeleton className="h-36 w-full rounded-[28px]" />}>
+                  <Facts id={r.id} tokens={tokens} />
+                </Suspense>
 
-          <section className="px-1.5 py-3 lg:max-w-170">
-            <h2 className="mb-1.5 text-[22px] font-bold tracking-tight">What it does</h2>
-            <Suspense fallback={<SkeletonLines lines={2} />}>
-              <About r={r} />
-            </Suspense>
-          </section>
+                <section className="px-1.5 py-3 lg:max-w-170">
+                  <h2 className="mb-1.5 text-[26px] font-extrabold tracking-[-0.03em] lg:text-[32px]">
+                    What it does
+                  </h2>
+                  <Suspense fallback={<SkeletonLines lines={2} />}>
+                    <About r={r} />
+                  </Suspense>
+                </section>
 
-          <Card>
-            <h2 className="mb-1 text-[17px] font-semibold">Stock details</h2>
-            <Suspense fallback={<SkeletonLines lines={6} className="mt-3" />}>
-              <Details r={r} tokens={tokens} points={points} />
-            </Suspense>
-          </Card>
+                <Card>
+                  <h2 className="mb-1 text-[17px] font-semibold">Stock details</h2>
+                  <Suspense fallback={<SkeletonLines lines={6} className="mt-3" />}>
+                    <Details r={r} tokens={tokens} points={points} />
+                  </Suspense>
+                </Card>
 
-          <Suspense>
-            <News id={r.id} />
-          </Suspense>
+                <Suspense>
+                  <News id={r.id} />
+                </Suspense>
 
-          <p className="px-3 text-[13px] text-t2">
-            <CoinGeckoCredit lead="Company and price data from" />
-          </p>
-        </div>
+                <p className="px-3 text-[13px] text-t2">
+                  <CoinGeckoCredit lead="Company and price data from" />
+                </p>
+              </div>
 
-        <aside className="sticky top-23 hidden gap-5 lg:grid">
-          <YourPosition brand={r.id} />
-          <Suspense fallback={<Skeleton className="h-120 w-full rounded-[28px]" />}>
-            <Buy r={r} name={name} tokens={tokens} beside />
-          </Suspense>
-        </aside>
+              {/* Starts up on the hills, like the sign-in card of the welcome page. */}
+              <aside className="sticky top-23 -mt-54 hidden gap-5 lg:grid">
+                <YourPosition brand={r.id} />
+                <Suspense fallback={<Skeleton className="h-120 w-full rounded-[28px]" />}>
+                  <Buy r={r} name={name} tokens={tokens} beside />
+                </Suspense>
+              </aside>
+            </div>
+          </Sheet>
+        </PriceRoom>
       </main>
 
       <Suspense>
@@ -134,26 +145,28 @@ async function About({ r }: { r: Brand }) {
 
 type Loading<T> = Promise<T[] | null>;
 
-async function Hero({
+async function Chart({
   points: loading,
   name,
   now,
+  surface,
 }: {
+  surface: CSSProperties | undefined;
   points: Loading<Point>;
   name: string;
   now: number | null;
 }) {
   const points = await loading;
-  if (points && points.length > 1) return <PriceHero points={points} now={now} name={name} />;
+  if (points && points.length > 1)
+    return <PriceChart points={points} now={now} name={name} surface={surface} />;
   return (
-    <>
-      <BigPrice value={now} />
+    <Card>
       {points ? (
-        <p className="mt-3 text-t2">There is no price history for this stock yet.</p>
+        <p className="text-t2">There is no price history for this stock yet.</p>
       ) : (
         <Retry what="The price history" />
       )}
-    </>
+    </Card>
   );
 }
 

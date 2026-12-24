@@ -77,7 +77,7 @@ export function Bought(p: {
               filter: { duration: 0.4, delay: LAND_S },
             }}
           >
-            <CompanyLogo src={image} name={name} size={112} />
+            <CompanyLogo src={image} name={name} brand={brand} size={128} />
           </motion.span>
         </div>
         <Plank />

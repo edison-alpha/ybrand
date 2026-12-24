@@ -1,6 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { LineChart } from "@/components/charts/line-chart";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { money, pct, price } from "@/lib/format";
@@ -20,31 +28,59 @@ const RANGES = [
   { key: "1Y", days: 366, words: "past year" },
 ] as const;
 
-/** The big price on its own, for while the history loads or when it is missing. */
-export function BigPrice({ value }: { value: number | null }) {
-  if (value == null) return <p className="text-[20px] text-t2">No price right now</p>;
+/** What the chart is pointing at. The price stands on the hills and the chart below them, so they share it here. */
+type Shown = { price: number; from: number; words: string };
+const ShownContext = createContext<{ shown: Shown | null; show: (s: Shown | null) => void }>({
+  shown: null,
+  show: () => undefined,
+});
+
+export function PriceRoom({ children }: { children: ReactNode }) {
+  const [shown, show] = useState<Shown | null>(null);
+  const both = useMemo(() => ({ shown, show }), [shown]);
+  return <ShownContext.Provider value={both}>{children}</ShownContext.Provider>;
+}
+
+/** The big figure and how it moved over the chosen range. Before the history is there, only today's price. */
+export function LivePrice({ now }: { now: number | null }) {
+  const { shown } = useContext(ShownContext);
+  const value = shown?.price ?? now;
+  if (value == null) return <p className="min-h-24 text-[20px]">No price right now</p>;
   const text = price(value);
+  const change = shown && shown.price - shown.from;
   return (
-    <p className="flex text-[52px] leading-none lg:text-[68px] font-bold tracking-tight">
-      <span className="sr-only">{text} a share</span>
-      <RollingNumber value={text} />
-    </p>
+    <div className="min-h-24 lg:min-h-28">
+      <p className="flex text-[60px] leading-none font-extrabold tracking-[-0.045em] max-lg:justify-center lg:text-[76px]">
+        <span className="sr-only">{text} a share</span>
+        <RollingNumber value={text} />
+      </p>
+      {shown && change != null && (
+        <p className="mt-2 text-[17px] font-semibold tabular-nums lg:text-[19px]">
+          {change < 0 ? "-" : "+"}
+          {money(Math.abs(change))} ({pct((shown.price / shown.from - 1) * 100, 1)}){" "}
+          <span className="font-medium opacity-90">{shown.words}</span>
+        </p>
+      )}
+    </div>
   );
 }
 
 /**
- * Price first: the figure, how it moved over the chosen range, then the chart across the whole screen. Sliding a
- * finger along the line rolls the price to that day. Every range is cut from the one year already loaded.
+ * The chart in the company's colour. Sliding a finger along the line rolls the price above to that day. Every range is
+ * cut from the one year already loaded.
  */
-export function PriceHero({
+export function PriceChart({
   points,
   now,
   name,
+  surface,
 }: {
   points: [number, number][];
   now: number | null;
   name: string;
+  surface: CSSProperties | undefined;
 }) {
+  const { show } = useContext(ShownContext);
   const [range, setRange] = useState<(typeof RANGES)[number]>(RANGES[3]);
   const [at, setAt] = useState<number | null>(null);
   const end = points.at(-1)![0];
@@ -56,35 +92,32 @@ export function PriceHero({
 
   const first = cut[0]!;
   const picked = at == null ? undefined : cut[at];
-  const shown = picked?.[1] ?? now ?? cut.at(-1)![1];
-  const change = (shown / first[1] - 1) * 100;
+  const value = picked?.[1] ?? now ?? cut.at(-1)![1];
   // A stock that joined less than a year ago has a shorter line, so name its first day instead of "past year".
   const short = range.days > 300 && end - first[0] < 350 * DAY_MS;
   const words = picked ? DAY.format(picked[0]) : short ? `since ${DAY.format(first[0])}` : range.words;
-  const down = change < 0;
+  const from = first[1];
+  useEffect(() => show({ price: value, from, words }), [show, value, from, words]);
+  useEffect(() => () => show(null), [show]);
 
   return (
-    <div>
-      <BigPrice value={shown} />
-      <p className="mt-2 text-[17px] font-semibold tabular-nums">
-        <span className={down ? "text-neg" : "text-pos"}>
-          {down ? "-" : "+"}
-          {money(Math.abs(shown - first[1]))} ({pct(change, 1)})
-        </span>{" "}
-        <span className="font-normal text-t2">{words}</span>
-      </p>
-      <div className="relative -mx-5 mt-4 h-48 touch-pan-y lg:mx-0 lg:mt-6 lg:h-76">
+    <section
+      aria-label="Price history"
+      style={surface}
+      className="puff overflow-hidden rounded-[32px] bg-s1 pt-4 pb-4 text-t1 lg:rounded-[40px] lg:pt-6 lg:pb-6"
+    >
+      <div className="relative h-48 touch-pan-y lg:h-76">
         <LineChart
           data={values}
-          color={down && !picked ? "var(--neg)" : "var(--pos)"}
+          color={value < from && !picked ? "var(--neg)" : "var(--pos)"}
           onPick={setAt}
-          label={`${name} share price, ${range.words}: from ${price(first[1])} to ${price(values.at(-1)!)}`}
+          label={`${name} share price, ${range.words}: from ${price(from)} to ${price(values.at(-1)!)}`}
         />
       </div>
       <div
         role="radiogroup"
         aria-label="Chart range"
-        className="mt-4 grid grid-cols-4 gap-1.5 lg:mt-6 lg:max-w-90"
+        className="mt-4 grid grid-cols-4 gap-1.5 px-4 lg:mt-6 lg:max-w-100 lg:px-6"
       >
         {RANGES.map((r) => (
           <button
@@ -103,6 +136,6 @@ export function PriceHero({
           </button>
         ))}
       </div>
-    </div>
+    </section>
   );
 }

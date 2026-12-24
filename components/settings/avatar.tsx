@@ -66,7 +66,7 @@ export function SettingsLink() {
       className="relative block shrink-0 rounded-full transition active:scale-90"
     >
       <Avatar size={46} />
-      <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-s1 text-t1 shadow-pop">
+      <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-white text-[#101218] shadow-pop">
         <Icon name="settings" size={16} />
       </span>
     </Link>

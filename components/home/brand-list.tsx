@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useDeferredValue, useRef, useState, type ReactNode } from "react";
+import { useDeferredValue, useRef, useState } from "react";
 import { CoinGeckoCredit } from "@/components/brand/coingecko";
 import { CompanyLogo } from "@/components/brand/company-logo";
 import { ShelfStrip } from "@/components/shelf/shelf";
@@ -26,11 +26,8 @@ export type Row = {
   change: number | null;
 };
 
-/**
- * Search over product names and companies, then the brands as cards or a list. Others come from CoinGecko's list.
- * `children` is the page's heading: on a computer it shares a row with the shelf.
- */
-export function BrandList({ rows: listed, children }: { rows: Row[]; children: ReactNode }) {
+/** Search over product names and companies, then the brands as cards or a list. Others come from CoinGecko's list. */
+export function BrandList({ rows: listed }: { rows: Row[] }) {
   const field = useRef<HTMLInputElement>(null);
   const picks = useLocalText(PICKS)[0].split(",");
   const rows = [
@@ -61,10 +58,8 @@ export function BrandList({ rows: listed, children }: { rows: Row[]; children: R
   const searching = q.length > 1 && more.isPending;
 
   return (
-    // The search field sticks on a phone, so it has to be a direct child of the long block.
-    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-x-12">
-      <div className="lg:self-end">{children}</div>
-      <div className="sticky top-[max(10px,env(safe-area-inset-top))] z-20 mt-4 flex gap-2.5 lg:static lg:mt-7">
+    <>
+      <div className="sticky top-[max(10px,env(safe-area-inset-top))] z-20 flex lg:top-20">
         <label className="glass-clear flex h-13 flex-1 items-center gap-2.5 rounded-full pr-1 pl-4.5 lg:h-15 focus-within:outline-2 focus-within:outline-t1">
           <Icon name="search" />
           <span className="sr-only">Search a product or company</span>
@@ -94,23 +89,12 @@ export function BrandList({ rows: listed, children }: { rows: Row[]; children: R
             </button>
           )}
         </label>
-        <Link
-          href="/scan"
-          className="flex h-13 items-center gap-2 rounded-full bg-ac px-5 text-[17px] font-semibold text-acink transition active:scale-[.97] lg:hidden"
-        >
-          <Icon name="scan" /> Scan
-        </Link>
       </div>
 
-      {/* On a phone the results need the room; on a computer the shelf sits beside the search and stays. */}
-      <div
-        className={`lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center ${q ? "max-lg:hidden" : ""}`}
-      >
-        <ShelfStrip />
-      </div>
+      {!q && <ShelfStrip />}
 
-      <div className="mt-6 mb-2.5 flex items-center justify-between px-1 lg:col-span-2 lg:mt-12 lg:mb-4 lg:px-0">
-        <h2 className="text-[20px] lg:text-[26px] font-bold tracking-tight">Brands</h2>
+      <div className="mt-6 mb-2.5 flex items-center justify-between px-1 lg:mt-10 lg:mb-4 lg:px-0">
+        <h2 className="text-[26px] font-extrabold tracking-[-0.03em] lg:text-[36px]">Brands</h2>
         <div role="radiogroup" aria-label="Show brands as" className="glass-flat flex rounded-full p-1">
           {(["cards", "list"] as const).map((kind) => (
             <button
@@ -128,7 +112,7 @@ export function BrandList({ rows: listed, children }: { rows: Row[]; children: R
         </div>
       </div>
 
-      <div className="lg:col-span-2">
+      <div>
         {all.length > 0 &&
           (asList ? (
             <Card flush>
@@ -161,7 +145,7 @@ export function BrandList({ rows: listed, children }: { rows: Row[]; children: R
           <CoinGeckoCredit lead="Prices from" />
         </p>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -180,23 +164,25 @@ function CompanyCard({ r }: { r: Row }) {
     <Link
       href={`/brand/${r.id}`}
       style={brandSurface(r.color)}
-      className={`flex h-full min-h-46 flex-col rounded-[28px] p-4 transition active:scale-[.96] sm:min-h-54 lg:min-h-60 lg:p-5 lg:hover:-translate-y-1 ${r.color ? "brand-rim" : "glass-flat"}`}
+      className={`group flex h-full min-h-54 flex-col rounded-[32px] p-4 transition duration-300 active:scale-[.95] lg:min-h-64 lg:p-5 lg:hover:-translate-y-1.5 ${r.color ? "puff" : "glass-flat"}`}
     >
-      <CompanyLogo src={r.image} name={r.name} size={68} />
-      <span className="mt-auto line-clamp-2 pt-4 text-[20px] leading-tight font-bold tracking-tight">
+      <span className="flex items-start justify-between">
+        <span className="-mt-1 -ml-1 block transition duration-300 group-hover:scale-108 group-hover:-rotate-6">
+          <CompanyLogo src={r.image} name={r.name} brand={r.id} size={92} />
+        </span>
+        {r.change != null && (
+          <span className="rounded-full bg-s2 px-2.5 py-1 text-[13px] font-semibold tabular-nums">
+            {pct(r.change, 1)}
+            <span className="sr-only"> today</span>
+          </span>
+        )}
+      </span>
+      <span className="mt-auto line-clamp-2 pt-3 text-[22px] leading-[1.05] font-extrabold tracking-[-0.035em] lg:text-[25px]">
         {r.name}
       </span>
-      <span className="mt-0.5 line-clamp-1 text-[14px]">{r.makes}</span>
+      <span className="mt-1 line-clamp-1 text-[14px] font-medium">{r.makes}</span>
       {r.price != null && (
-        <span className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-2 font-semibold tabular-nums">
-          <span className="text-[17px]">{price(r.price)}</span>
-          {r.change != null && (
-            <span className={`text-[14px] ${r.change < 0 ? "text-neg" : "text-pos"}`}>
-              {pct(r.change, 1)}
-              <span className="sr-only"> today</span>
-            </span>
-          )}
-        </span>
+        <span className="mt-2 text-[19px] font-bold tracking-tight tabular-nums">{price(r.price)}</span>
       )}
     </Link>
   );
@@ -208,7 +194,7 @@ function CompanyRow({ r }: { r: Row }) {
       href={`/brand/${r.id}`}
       className="flex items-center gap-3.5 rounded-[20px] px-3 py-2.5 transition hover:bg-hov active:bg-s2"
     >
-      <CompanyLogo src={r.image} name={r.name} />
+      <CompanyLogo src={r.image} name={r.name} brand={r.id} size={52} />
       <span className="flex-1">
         <span className="block truncate text-[17px] font-semibold">{r.name}</span>
         <span className="block truncate text-[14px] text-t2">{r.makes}</span>

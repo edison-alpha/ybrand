@@ -11,13 +11,13 @@ export const metadata: Metadata = {
 /** Everything a careful person wants to know before paying. Each statement here describes what the code really does. */
 export default function AboutPage() {
   return (
-    <Page>
-      <PageTitle>How it works</PageTitle>
-      <p className="mt-4 mb-4 max-w-160 px-1 text-[19px] leading-snug text-t2 lg:mb-7 lg:px-0 lg:text-[22px]">
-        You already pay these companies every week. ybrand shows you who they are and lets you own a piece of
-        them.
-      </p>
-
+    <Page
+      hero={
+        <PageTitle text="You already pay these companies every week. ybrand shows you who they are and lets you own a piece of them.">
+          How it works
+        </PageTitle>
+      }
+    >
       <div className="grid gap-3.5 lg:grid-cols-2 lg:gap-5">
         <Part title="What you buy">
           <p>
@@ -27,6 +27,10 @@ export default function AboutPage() {
           <p>
             It is not the share itself. You can&apos;t vote, and your rights come from the issuer&apos;s
             terms.
+          </p>
+          <p>
+            ybrand isn&apos;t affiliated with, sponsored by or approved by the companies shown. Their names
+            and logos belong to them.
           </p>
         </Part>
         <Part title="What it costs">

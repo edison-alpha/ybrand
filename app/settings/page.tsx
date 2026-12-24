@@ -6,8 +6,7 @@ export const metadata: Metadata = { title: "Settings" };
 
 export default function SettingsPage() {
   return (
-    <Page>
-      <PageTitle>Settings</PageTitle>
+    <Page hero={<PageTitle>Settings</PageTitle>}>
       <Settings />
     </Page>
   );

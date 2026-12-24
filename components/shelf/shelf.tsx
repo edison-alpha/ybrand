@@ -47,7 +47,7 @@ function Coin({ item, size }: { item: ShelfView; size: number }) {
     <span
       className={`block rounded-full transition duration-500 ${isOwned(item) ? "" : "opacity-60 grayscale"}`}
     >
-      <CompanyLogo src={item.logo} name={item.name} size={size} />
+      <CompanyLogo src={item.logo} name={item.name} brand={item.brand} size={size} />
     </span>
   );
 }
@@ -56,24 +56,55 @@ export function Plank() {
   return <span aria-hidden className="plank block h-3 rounded-full" />;
 }
 
+/** A place still free: a dent the size of a coin. The next one to fill has a plus, the ones after it fade away. */
+function EmptySlot({ after }: { after: number }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 52 52"
+      className="size-13 shrink-0 text-t2"
+      style={{ opacity: Math.max(0.3, 1 - after * 0.12) }}
+    >
+      <circle cx="26" cy="26" r="25" className="fill-s2" opacity="0.55" />
+      <circle
+        cx="26"
+        cy="26"
+        r="24"
+        pathLength="60"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeDasharray="2 3"
+        opacity="0.6"
+      />
+      {after === 0 && (
+        <path d="M26 19v14M19 26h14" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" />
+      )}
+    </svg>
+  );
+}
+
 /** The shelf on the home screen: the newest few, and the way to the rest. */
 export function ShelfStrip() {
   const items = useShelf();
+  const slots = useMedia("(min-width: 1024px)") ? 12 : 5;
   const owned = items.filter(isOwned).length;
   return (
-    <Link
-      href={items.length ? "/shelf" : "/scan"}
-      className="glass-flat mt-5 block rounded-[28px] p-4.5 transition active:scale-[.98]"
-    >
-      <span className="flex items-center justify-between gap-3">
-        <span className="text-[20px] font-bold tracking-tight">My shelf</span>
+    <div className="glass-flat relative mt-5 rounded-[28px] p-4.5 transition has-[a:active]:scale-[.98]">
+      {/* Covers the whole card, except the free place below, which has a link of its own. */}
+      <Link
+        href={items.length ? "/shelf" : "/scan"}
+        className="flex items-center justify-between gap-3 after:absolute after:inset-0 after:rounded-[28px]"
+      >
+        <span className="text-[22px] font-extrabold tracking-[-0.03em]">My shelf</span>
         <span className="flex items-center gap-1 text-[15px] text-t2">
           {items.length > 0 && `${owned} of ${items.length} owned`}
           <Icon name="chev-right" size={16} />
         </span>
-      </span>
-      <span className="mt-3 flex justify-around gap-2 px-2">
-        {Array.from({ length: 5 }, (_, i) => {
+      </Link>
+      <div className="pointer-events-none mt-3 flex justify-between">
+        {Array.from({ length: slots }, (_, i) => {
           const item = items[i];
           return item ? (
             <motion.span
@@ -82,22 +113,26 @@ export function ShelfStrip() {
               animate={{ y: 0, opacity: 1 }}
               transition={{ type: "spring", stiffness: 380, damping: 16, delay: i * 0.06 }}
             >
-              <Coin item={item} size={46} />
+              <Coin item={item} size={52} />
             </motion.span>
+          ) : i === items.length ? (
+            <Link
+              key={i}
+              href="/scan"
+              aria-label="Scan something for this place"
+              className="pointer-events-auto relative rounded-full transition active:scale-90"
+            >
+              <EmptySlot after={0} />
+            </Link>
           ) : (
-            <span key={i} className="size-11.5 rounded-full border-2 border-dashed border-bd" />
+            <EmptySlot key={i} after={i - items.length} />
           );
         })}
-      </span>
-      <span className="mt-0.5 block">
-        <Plank />
-      </span>
+      </div>
       {!items.length && (
-        <span className="mt-3 block text-t2">
-          Scan the things around you. Every brand you find lands here.
-        </span>
+        <p className="mt-3 text-t2">Scan the things around you. Every brand you find lands here.</p>
       )}
-    </Link>
+    </div>
   );
 }
 
@@ -124,7 +159,7 @@ export function Shelf() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="mt-4 px-1 lg:max-w-130 lg:px-0">
+      <div className="px-1 lg:max-w-130 lg:px-0">
         <p className="text-[17px] text-t2">
           {owned === items.length
             ? "You own a piece of everything here."
@@ -163,7 +198,7 @@ export function Shelf() {
                         delay: Math.min(r * perRow + i, 12) * 0.05,
                       }}
                     >
-                      <Coin item={item} size={82} />
+                      <Coin item={item} size={88} />
                     </motion.span>
                     {/* Leaves room for the plank, which is one piece across the row. */}
                     <span className="h-7" />
@@ -172,7 +207,7 @@ export function Shelf() {
                   </button>
                   {i === 0 && (
                     <span
-                      className="pointer-events-none absolute top-20.5 left-0"
+                      className="pointer-events-none absolute top-21.5 left-0"
                       style={{ width: `${perRow * 100}%` }}
                     >
                       <Plank />
@@ -209,7 +244,7 @@ function Details({ item, onClose }: { item: ShelfView; onClose: () => void }) {
           animate={{ scale: 1, rotate: 0 }}
           transition={{ type: "spring", stiffness: 320, damping: 14, delay: 0.1 }}
         >
-          <Coin item={item} size={112} />
+          <Coin item={item} size={136} />
         </motion.span>
         <h3 className="mt-4 text-[26px] leading-tight font-bold tracking-tight">{item.name}</h3>
         <p className="mt-1 font-semibold tabular-nums">

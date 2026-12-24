@@ -154,6 +154,104 @@
   }
 }
 
+/* Behind the top bar once the page has moved: blur and page colour that run out downwards, so the bar has no edge. */
+.bar-fade {
+  background: linear-gradient(color-mix(in srgb, var(--bg) 88%, transparent) 35%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-mask-image: linear-gradient(#000 50%, transparent);
+  mask-image: linear-gradient(#000 50%, transparent);
+}
+
+/* The scrollbar of the page (components/shell/scrollbar.tsx): a blue balloon like the W of the welcome screens. */
+.scrollbar {
+  display: none;
+}
+html[data-bar] {
+  scrollbar-width: none;
+}
+html[data-bar]::-webkit-scrollbar {
+  display: none;
+}
+html[data-bar] .scrollbar:not([hidden]) {
+  display: block;
+  position: fixed;
+  z-index: 40;
+  top: 0;
+  right: 0;
+  width: 18px;
+  height: 100dvh;
+  padding: 6px 5px;
+  touch-action: none;
+}
+.scrollbar-thumb {
+  width: 8px;
+  border-radius: 99px;
+  background: var(--ac);
+  box-shadow:
+    inset 1.5px 1.5px 1.5px rgb(255 255 255 / 0.65),
+    inset -1.5px -2px 2.5px rgb(8 24 120 / 0.55),
+    0 0 0 1px rgb(255 255 255 / 0.35),
+    0 2px 6px rgb(8 30 70 / 0.4);
+  transition: scale 0.15s;
+}
+.scrollbar:hover .scrollbar-thumb,
+.scrollbar:active .scrollbar-thumb {
+  scale: 1.35 1;
+}
+/* The same inside sheets and lists. The space at both ends keeps it off their round corners. */
+html[data-bar] ::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+html[data-bar] ::-webkit-scrollbar-track {
+  margin-block: 32px;
+}
+html[data-bar] ::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 99px;
+  background: var(--ac) padding-box;
+  box-shadow:
+    inset 1.5px 1.5px 1.5px rgb(255 255 255 / 0.65),
+    inset -1.5px -2px 2.5px rgb(8 24 120 / 0.55);
+}
+@supports not selector(::-webkit-scrollbar) {
+  html[data-bar] body {
+    scrollbar-color: var(--ac) transparent;
+  }
+}
+
+/* The welcome page grows with the screen: --k is how much bigger everything is than on a small laptop. */
+.welcome {
+  --k: 1;
+}
+@media (min-width: 1760px) and (min-height: 900px) {
+  .welcome {
+    --k: 1.125;
+  }
+}
+@media (min-width: 2300px) and (min-height: 1100px) {
+  .welcome {
+    --k: 1.35;
+  }
+}
+
+/* How long a welcome slide stays. The page goes to the next one when this ends, so without motion it never does. */
+@keyframes slide-time {
+  from {
+    transform: scaleX(0);
+  }
+}
+.slide-time {
+  transform-origin: left;
+  animation: slide-time 5s linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide-time {
+    animation: none;
+  }
+}
+
 /* Loading placeholders (components/ui/skeleton.tsx). */
 @keyframes sk-sweep {
   0% {
@@ -181,4 +279,70 @@
   .sk::after {
     animation: none;
   }
+}
+
+/* Opening the app (components/shell/splash.tsx). Without the mark on <html> it is never on screen. */
+.splash {
+  display: none;
+}
+html[data-splash] .splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  color: var(--t1);
+  background: var(--bg);
+  pointer-events: none;
+  animation: splash-out 0.28s cubic-bezier(0.4, 0, 1, 1) 1s forwards;
+}
+html[data-splash] .splash svg {
+  animation: splash-grow 0.28s cubic-bezier(0.4, 0, 1, 1) 1s forwards;
+}
+.splash-piece {
+  stroke-dasharray: 1;
+  animation: splash-draw 0.45s cubic-bezier(0.3, 0.7, 0.2, 1) 0.08s backwards;
+}
+@keyframes splash-draw {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  1% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes splash-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes splash-grow {
+  to {
+    transform: scale(1.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-piece,
+  html[data-splash] .splash svg {
+    animation: none;
+  }
+}
+
+/* Brand cards and big buttons, blown up like the balloons on the hills. */
+.puff {
+  box-shadow:
+    inset 0 2px 2px rgb(255 255 255 / 0.5),
+    inset 0 16px 22px -8px rgb(255 255 255 / 0.28),
+    inset 0 -16px 24px -8px rgb(0 0 0 / 0.3),
+    inset 0 0 0 1px rgb(128 128 128 / 0.18),
+    0 10px 20px -6px rgb(16 30 60 / 0.3);
+}
+/* The hills in the evening. */
+[data-theme="dark"] .dusk {
+  filter: brightness(0.5) saturate(1.15);
 }

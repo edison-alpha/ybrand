@@ -16,8 +16,9 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const listed = known ? null : await api.brand(id).catch(() => null);
   const name = known?.name ?? listed?.name ?? null;
   const src = savedLogo(id) ?? listed?.image;
-  const [font, logo] = await Promise.all([
+  const [font, icon, logo] = await Promise.all([
     readFile(join(process.cwd(), "assets/inter-bold.woff")),
+    readFile(join(process.cwd(), "public/icon-192.png")),
     // The line works without the logo, so an outage must not leave a broken preview.
     src
       ? picture(src).catch((e: unknown) => {
@@ -26,7 +27,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         })
       : null,
   ]);
-  const back = known?.color ?? "#101218";
+  const back = known?.color ?? "#1434cb";
   const ink = `rgb(${inkOn(back).ink.split(" ").join(",")})`;
   return new ImageResponse(
     <div
@@ -60,7 +61,13 @@ export default async function Image({ params }: { params: Promise<{ id: string }
             <img src={logo} alt="" width={270} height={270} />
           </div>
         ) : null}
-        <div style={{ display: "flex", fontSize: 52 }}>ybrand</div>
+        <div
+          style={{ display: "flex", alignItems: "center", gap: 22, fontSize: 56, letterSpacing: "-0.04em" }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`data:image/png;base64,${icon.toString("base64")}`} alt="" width={96} height={96} />
+          ybrand
+        </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", fontSize: name && name.length > 18 ? 84 : 108, lineHeight: 1.05 }}>

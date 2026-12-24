@@ -69,7 +69,7 @@ function Bridge({ onChange }: { onChange: (s: SessionState) => void }) {
       address,
       name,
       signIn: () => latest.current.initOAuth({ provider: "google" }),
-      signOut: () => void latest.current.logout(),
+      signOut: () => latest.current.logout(),
       sign: async (transaction) => {
         const { wallet, signTransaction } = latest.current;
         if (!wallet) throw new Error("Sign in first.");
