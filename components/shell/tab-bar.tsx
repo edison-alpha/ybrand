@@ -11,18 +11,19 @@ const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: "/yours", label: "Wallet", icon: "wallet" },
 ];
 
-/** SAMA's floating glass tab bar, with the capsule that slides under the current tab. Hidden where a page has its own bar. */
+/** SAMA's floating glass tab bar, with the capsule that slides under the current tab. Hidden where a page has its own bar, and on a computer. */
 export function TabBar() {
   const pathname = usePathname();
-  if (/^\/(scan|settings|about)$/.test(pathname) || pathname === "/welcome" || pathname.startsWith("/brand/"))
-    return null;
+  if (pathname === "/scan" || pathname === "/welcome" || pathname.startsWith("/brand/")) return null;
+  // The shelf hangs under the brands on the home screen.
+  const current = pathname === "/shelf" ? "/" : pathname;
   return (
     <nav
       aria-label="Main"
-      className="glass-clear fixed bottom-[max(14px,env(safe-area-inset-bottom))] left-1/2 z-30 flex -translate-x-1/2 rounded-full p-1"
+      className="glass-clear fixed bottom-[max(14px,env(safe-area-inset-bottom))] left-1/2 z-30 flex lg:hidden -translate-x-1/2 rounded-full p-1"
     >
       {TABS.map((t) => {
-        const active = pathname === t.href;
+        const active = current === t.href;
         return (
           <Link
             key={t.href}

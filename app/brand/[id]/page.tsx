@@ -1,14 +1,13 @@
 import { ApiError, type Brand, type Point, type Token } from "@ybrand/sdk";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
-import { BuyBar } from "@/components/buy/buy-bar";
+import { BuyBar, BuyPanel } from "@/components/buy/buy-bar";
 import { CoinGeckoCredit } from "@/components/brand/coingecko";
 import { CompanyLogo } from "@/components/brand/company-logo";
 import { BigPrice, PriceHero } from "@/components/brand/price-hero";
 import { YourPosition } from "@/components/brand/your-position";
-import { Icon } from "@/components/icons/icon";
+import { BackLink } from "@/components/shell/back-link";
 import { Card } from "@/components/ui/card";
 import { DetailRow } from "@/components/ui/detail-row";
 import { Retry } from "@/components/ui/retry";
@@ -53,64 +52,67 @@ export default async function BrandPage({ params }: Props) {
 
   return (
     <>
-      <main className="mx-auto flex max-w-160 flex-col gap-3.5 px-4 pb-36">
-        <header
-          style={brandSurface(inCatalog(r.id)?.color)}
-          className="brand-rim -mx-4 rounded-b-[40px] bg-s1 px-5 pt-[max(14px,env(safe-area-inset-top))] pb-5 sm:mx-0 sm:mt-4 sm:rounded-[40px]"
-        >
-          <Link
-            href="/"
-            aria-label="Back to brands"
-            className="glass-clear grid size-11 place-items-center rounded-full transition active:scale-95"
+      <main className="mx-auto max-w-160 px-4 pb-36 lg:grid lg:max-w-292 lg:grid-cols-[minmax(0,1fr)_392px] lg:items-start lg:gap-6 lg:px-8 lg:pt-6 lg:pb-20">
+        <div className="flex flex-col gap-3.5 lg:gap-5">
+          <header
+            style={brandSurface(inCatalog(r.id)?.color)}
+            className="brand-rim -mx-4 rounded-b-[40px] bg-s1 px-5 pt-[max(14px,env(safe-area-inset-top))] pb-5 sm:mx-0 sm:mt-4 sm:rounded-[40px] lg:mt-0 lg:px-8 lg:pt-7 lg:pb-7"
           >
-            <Icon name="chev-left" size={24} />
-          </Link>
-          <div className="mt-4 mb-5 flex items-center gap-3.5">
-            <CompanyLogo src={r.image} name={name} size={64} />
-            <div>
-              <h1 className="text-[26px] leading-tight font-bold tracking-tight">{name}</h1>
-              <p className="text-[15px] text-t2">{r.symbol.toUpperCase()}</p>
+            <BackLink className="glass-clear" />
+            <div className="mt-4 mb-5 flex items-center gap-3.5">
+              <CompanyLogo src={r.image} name={name} size={64} />
+              <div>
+                <h1 className="text-[26px] leading-tight font-bold tracking-tight lg:text-[34px]">{name}</h1>
+                <p className="text-[15px] text-t2">{r.symbol.toUpperCase()}</p>
+              </div>
             </div>
-          </div>
-          <Suspense
-            fallback={
-              <>
-                <BigPrice value={now} />
-                <Skeleton className="mt-6 h-76 w-full rounded-3xl" />
-              </>
-            }
-          >
-            <Hero points={points} name={name} now={now} />
+            <Suspense
+              fallback={
+                <>
+                  <BigPrice value={now} />
+                  <Skeleton className="mt-6 h-68 w-full lg:h-96 rounded-3xl" />
+                </>
+              }
+            >
+              <Hero points={points} name={name} now={now} />
+            </Suspense>
+          </header>
+
+          <YourPosition brand={r.id} className="lg:hidden" />
+
+          <Suspense fallback={<Skeleton className="h-36 w-full rounded-[28px]" />}>
+            <Facts id={r.id} tokens={tokens} />
           </Suspense>
-        </header>
 
-        <YourPosition brand={r.id} />
+          <section className="px-1.5 py-3 lg:max-w-170">
+            <h2 className="mb-1.5 text-[22px] font-bold tracking-tight">What it does</h2>
+            <Suspense fallback={<SkeletonLines lines={2} />}>
+              <About r={r} />
+            </Suspense>
+          </section>
 
-        <Suspense fallback={<Skeleton className="h-36 w-full rounded-[28px]" />}>
-          <Facts id={r.id} tokens={tokens} />
-        </Suspense>
+          <Card>
+            <h2 className="mb-1 text-[17px] font-semibold">Stock details</h2>
+            <Suspense fallback={<SkeletonLines lines={6} className="mt-3" />}>
+              <Details r={r} tokens={tokens} points={points} />
+            </Suspense>
+          </Card>
 
-        <section className="px-1.5 py-3">
-          <h2 className="mb-1.5 text-[22px] font-bold tracking-tight">What it does</h2>
-          <Suspense fallback={<SkeletonLines lines={2} />}>
-            <About r={r} />
+          <Suspense>
+            <News id={r.id} />
           </Suspense>
-        </section>
 
-        <Card>
-          <h2 className="mb-1 text-[17px] font-semibold">Stock details</h2>
-          <Suspense fallback={<SkeletonLines lines={6} className="mt-3" />}>
-            <Details r={r} tokens={tokens} points={points} />
+          <p className="px-3 text-[13px] text-t2">
+            <CoinGeckoCredit lead="Company and price data from" />
+          </p>
+        </div>
+
+        <aside className="sticky top-23 hidden gap-5 lg:grid">
+          <YourPosition brand={r.id} />
+          <Suspense fallback={<Skeleton className="h-120 w-full rounded-[28px]" />}>
+            <Buy r={r} name={name} tokens={tokens} beside />
           </Suspense>
-        </Card>
-
-        <Suspense>
-          <News id={r.id} />
-        </Suspense>
-
-        <p className="px-3 text-[13px] text-t2">
-          <CoinGeckoCredit lead="Company and price data from" />
-        </p>
+        </aside>
       </main>
 
       <Suspense>
@@ -267,16 +269,22 @@ async function News({ id }: { id: string }) {
   );
 }
 
-async function Buy({ r, name, tokens: loading }: { r: Brand; name: string; tokens: Loading<Token> }) {
+/** `beside` is the form next to the page on a computer; otherwise the button at the bottom of the screen. */
+async function Buy({
+  r,
+  name,
+  tokens: loading,
+  beside,
+}: {
+  r: Brand;
+  name: string;
+  tokens: Loading<Token>;
+  beside?: boolean;
+}) {
   const best = (await loading)?.[0];
   if (!best) return null;
+  const Form = beside ? BuyPanel : BuyBar;
   return (
-    <BuyBar
-      brand={r.id}
-      name={name}
-      image={r.image}
-      issuer={best.issuer}
-      sharePrice={best.price ?? r.price}
-    />
+    <Form brand={r.id} name={name} image={r.image} issuer={best.issuer} sharePrice={best.price ?? r.price} />
   );
 }

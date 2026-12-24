@@ -16,7 +16,13 @@ import { txUrl } from "@/lib/solana";
 const LAND_S = 0.42;
 
 /** After a buy: the company's coin drops onto the shelf and sends up a ring. */
-export function Bought(p: { brand: string; name: string; image: string | null; signature: string }) {
+export function Bought(p: {
+  brand: string;
+  name: string;
+  image: string | null;
+  signature: string;
+  titleId: string;
+}) {
   const dismiss = useDismiss();
   const toast = useToast();
   const still = useReducedMotion();
@@ -76,7 +82,7 @@ export function Bought(p: { brand: string; name: string; image: string | null; s
         </div>
         <Plank />
       </div>
-      <h2 id="buy-title" className="mt-6 text-[28px] leading-tight font-bold tracking-tight text-balance">
+      <h2 id={p.titleId} className="mt-6 text-[28px] leading-tight font-bold tracking-tight text-balance">
         You own a piece of {name}
       </h2>
       <p className="mt-1 text-t2">It&apos;s on your shelf now.</p>
@@ -89,11 +95,16 @@ export function Bought(p: { brand: string; name: string; image: string | null; s
       >
         See my shelf
       </Link>
-      <div className="mt-3 flex items-center gap-5 text-[14px] text-t2">
-        <a href={txUrl(p.signature)} target="_blank" rel="noopener noreferrer" className="py-2 underline">
+      <div className="mt-2 flex items-center gap-2 text-[14px] text-t2">
+        <a
+          href={txUrl(p.signature)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="px-4 py-3 underline"
+        >
           Receipt
         </a>
-        <button type="button" onClick={dismiss} className="py-2 underline">
+        <button type="button" onClick={dismiss} className="px-4 py-3 underline">
           Close
         </button>
       </div>

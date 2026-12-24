@@ -38,9 +38,11 @@ export function Yours() {
 
   return (
     <>
-      <div className="flex items-end justify-between gap-3 px-1">
-        <h1 className="text-[34px] leading-tight font-bold tracking-tight">Wallet</h1>
-        <SettingsLink />
+      <div className="flex items-end justify-between gap-3 px-1 lg:px-0">
+        <h1 className="text-[30px] leading-tight font-bold tracking-tight lg:text-[40px]">Wallet</h1>
+        <span className="shrink-0 lg:hidden">
+          <SettingsLink />
+        </span>
       </div>
       {address ? (
         <Portfolio address={address} />
@@ -67,83 +69,93 @@ function Portfolio({ address }: { address: string }) {
   const close = () => setSheet(null);
 
   return (
-    <>
-      <div className="mt-8 grid min-h-17 place-items-center">
-        {data ? (
-          <p className="text-[56px] leading-none font-bold tracking-tight">
-            <span className="sr-only">Everything you have is worth {total}</span>
-            <RollingNumber value={total} />
-          </p>
-        ) : error ? (
-          <div role="alert" className="flex items-center gap-3">
-            {messageOf(error)}
-            <Button className="rounded-full" onClick={() => void refetch()}>
-              Try again
-            </Button>
-          </div>
-        ) : (
-          <Skeleton className="h-14 w-44" />
+    <div className="lg:mt-7 lg:grid lg:grid-cols-[400px_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <div className="glass rounded-[28px] max-lg:bg-transparent max-lg:shadow-none max-lg:backdrop-filter-none lg:sticky lg:top-23 lg:p-6">
+        <div className="mt-8 grid min-h-17 place-items-center lg:mt-4">
+          {data ? (
+            <p className="text-[56px] leading-none font-bold tracking-tight">
+              <span className="sr-only">Everything you have is worth {total}</span>
+              <RollingNumber value={total} />
+            </p>
+          ) : error ? (
+            <div role="alert" className="flex items-center gap-3">
+              {messageOf(error)}
+              <Button className="rounded-full" onClick={() => void refetch()}>
+                Try again
+              </Button>
+            </div>
+          ) : (
+            <Skeleton className="h-14 w-44" />
+          )}
+        </div>
+
+        <div className="mt-7 grid grid-cols-3 gap-2">
+          {ACTIONS.map((a) => (
+            <button
+              key={a.key}
+              type="button"
+              disabled={a.key !== "add" && !data}
+              onClick={() => setSheet(a.key)}
+              className="glass-flat flex h-21 flex-col items-center justify-center gap-1.5 rounded-[22px] text-[16px] font-semibold transition active:scale-95 lg:bg-s2 lg:shadow-none lg:hover:bg-hov disabled:opacity-45"
+            >
+              <span className="grid text-t2">
+                <ActionIcon kind={a.key} />
+              </span>
+              {a.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-6 grid gap-3.5 lg:mt-0">
+        {!data && !error && (
+          <Card flush role="status" aria-label="Loading what you own">
+            <SkeletonRow />
+            <SkeletonRow />
+          </Card>
+        )}
+        {data && data.usdc > 0 && (
+          <Card flush>
+            <div className="flex items-center gap-3.5 px-3 py-2.5">
+              <CompanyLogo src={USDC_LOGO} name="USDC" />
+              <span className="flex-1">
+                <span className="block text-[17px] font-semibold">USDC</span>
+                <span className="block text-[14px] text-t2">Ready to spend</span>
+              </span>
+              <span className="font-semibold tabular-nums">{money(data.usdc)}</span>
+            </div>
+          </Card>
+        )}
+
+        {data && (
+          <Card flush>
+            {stocks.length ? (
+              <ul>
+                {stocks.map((s) => (
+                  <li key={s.mint}>
+                    <HoldingRow s={s} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="px-4 py-8 text-center lg:py-20">
+                <p className="text-[17px] font-semibold">You don&apos;t own anything yet</p>
+                <p className="mt-1 mb-4 text-t2">Scan something you bought this week and start with $1.</p>
+                <Link
+                  href="/scan"
+                  className="inline-grid h-11 place-items-center rounded-full bg-ac px-6 font-semibold text-acink"
+                >
+                  Scan a product
+                </Link>
+              </div>
+            )}
+          </Card>
         )}
       </div>
-
-      <div className="mt-7 grid grid-cols-3 gap-2">
-        {ACTIONS.map((a) => (
-          <button
-            key={a.key}
-            type="button"
-            disabled={a.key !== "add" && !data}
-            onClick={() => setSheet(a.key)}
-            className="glass-flat flex h-21 flex-col items-center justify-center gap-1.5 rounded-[22px] text-[16px] font-semibold transition active:scale-95 disabled:opacity-45"
-          >
-            <span className="grid text-t2">
-              <ActionIcon kind={a.key} />
-            </span>
-            {a.label}
-          </button>
-        ))}
-      </div>
-
-      {data && data.usdc > 0 && (
-        <Card flush className="mt-6">
-          <div className="flex items-center gap-3.5 px-3 py-2.5">
-            <CompanyLogo src={USDC_LOGO} name="USDC" />
-            <span className="flex-1">
-              <span className="block text-[17px] font-semibold">USDC</span>
-              <span className="block text-[14px] text-t2">Ready to spend</span>
-            </span>
-            <span className="font-semibold tabular-nums">{money(data.usdc)}</span>
-          </div>
-        </Card>
-      )}
-
-      {data && (
-        <Card flush className={data.usdc > 0 ? "mt-3.5" : "mt-6"}>
-          {stocks.length ? (
-            <ul>
-              {stocks.map((s) => (
-                <li key={s.mint}>
-                  <HoldingRow s={s} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="px-4 py-8 text-center">
-              <p className="text-[17px] font-semibold">You don&apos;t own anything yet</p>
-              <p className="mt-1 mb-4 text-t2">Scan something you bought this week and start with $1.</p>
-              <Link
-                href="/scan"
-                className="inline-grid h-11 place-items-center rounded-full bg-ac px-6 font-semibold text-acink"
-              >
-                Scan a product
-              </Link>
-            </div>
-          )}
-        </Card>
-      )}
       {sheet === "add" && <AddUsdc address={address} onClose={close} />}
       {sheet === "send" && data && <Send data={data} onClose={close} onAdd={() => setSheet("add")} />}
       {sheet === "swap" && data && <Swap data={data} onClose={close} onAdd={() => setSheet("add")} />}
-    </>
+    </div>
   );
 }
 

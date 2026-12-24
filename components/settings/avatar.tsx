@@ -63,7 +63,7 @@ export function SettingsLink() {
     <Link
       href="/settings"
       aria-label="Settings"
-      className="relative shrink-0 rounded-full transition active:scale-90"
+      className="relative block shrink-0 rounded-full transition active:scale-90"
     >
       <Avatar size={46} />
       <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-s1 text-t1 shadow-pop">

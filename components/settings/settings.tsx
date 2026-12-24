@@ -26,6 +26,7 @@ import {
   useLocalFlag,
   useLocalText,
 } from "@/lib/hooks/use-local-flag";
+import { cx } from "@/utils/cx";
 
 export function Settings() {
   const [sheet, setSheet] = useState<"start" | "picks" | null>(null);
@@ -38,70 +39,79 @@ export function Settings() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="mt-6">
-        <AvatarEditor />
-      </div>
-      <Account />
+      <div className="lg:mt-9 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start lg:gap-12">
+        <div className="lg:sticky lg:top-26">
+          <div className="mt-6 lg:mt-0">
+            <AvatarEditor />
+          </div>
+          <Account />
+          <SignOut className="max-lg:hidden" />
+        </div>
 
-      <Group title="Buying">
-        <Row
-          icon="wallet"
-          label="Starting amount"
-          detail="Filled in when you buy"
-          onClick={() => setSheet("start")}
-        >
-          <span className="font-semibold tabular-nums">${amount}</span>
-        </Row>
-        <Row icon="star" label="Your brands" detail="Shown first" onClick={() => setSheet("picks")}>
-          {picks.length ? (
-            <span className="flex pl-2">
-              {picks.slice(0, 3).map((id) => (
-                <span key={id} className="-ml-2 rounded-full border-2 border-s1">
-                  <CompanyLogo
-                    src={logos[id] ?? null}
-                    name={CATALOG.find((c) => c.id === id)?.name ?? "?"}
-                    size={30}
-                  />
+        <div className="lg:-mt-7">
+          <Group title="Buying">
+            <Row
+              icon="wallet"
+              label="Starting amount"
+              detail="Filled in when you buy"
+              onClick={() => setSheet("start")}
+            >
+              <span className="font-semibold tabular-nums">${amount}</span>
+            </Row>
+            <Row icon="star" label="Your brands" detail="Shown first" onClick={() => setSheet("picks")}>
+              {picks.length ? (
+                <span className="flex pl-2">
+                  {picks.slice(0, 3).map((id) => (
+                    <span key={id} className="-ml-2 rounded-full border-2 border-s1">
+                      <CompanyLogo
+                        src={logos[id] ?? null}
+                        name={CATALOG.find((c) => c.id === id)?.name ?? "?"}
+                        size={30}
+                      />
+                    </span>
+                  ))}
                 </span>
-              ))}
-            </span>
-          ) : (
-            <span className="text-t2">None</span>
-          )}
-        </Row>
-      </Group>
+              ) : (
+                <span className="text-t2">None</span>
+              )}
+            </Row>
+          </Group>
 
-      <Group title="Camera">
-        <Switch
-          icon="scan"
-          label="Scan by itself"
-          detail={
-            byHand
-              ? "A photo goes to our AI only when you press the button"
-              : "Holding still sends a photo to our AI"
-          }
-          on={!byHand}
-          onChange={(on) => setByHand(!on)}
-        />
-      </Group>
+          <Group title="Camera">
+            <Switch
+              icon="scan"
+              label="Scan by itself"
+              detail={
+                byHand
+                  ? "A photo goes to our AI only when you press the button"
+                  : "Holding still sends a photo to our AI"
+              }
+              on={!byHand}
+              onChange={(on) => setByHand(!on)}
+            />
+          </Group>
 
-      <Group title="Appearance">
-        <Themes />
-      </Group>
+          <Group title="Appearance">
+            <Themes />
+          </Group>
 
-      <h2 className="mt-7 mb-2 px-3 text-[17px] font-semibold">What you own</h2>
-      <Card>
-        <ul className="grid gap-3.5">
-          <Fact icon="info">A token on Solana that follows the share price. It has no voting rights.</Fact>
-          <Fact icon="alert">Prices go up and down. You can lose money.</Fact>
-          <Fact icon="shield">Not offered to people in the US and some other countries.</Fact>
-        </ul>
-        <Link href="/about" className={`${buttonClass({})} mt-5 w-full rounded-full`}>
-          How it works
-        </Link>
-      </Card>
+          <h2 className="mt-7 mb-2 px-3 text-[17px] font-semibold">What you own</h2>
+          <Card>
+            <ul className="grid gap-3.5">
+              <Fact icon="info">
+                A token on Solana that follows the share price. It has no voting rights.
+              </Fact>
+              <Fact icon="alert">Prices go up and down. You can lose money.</Fact>
+              <Fact icon="shield">Not offered to people in the US and some other countries.</Fact>
+            </ul>
+            <Link href="/about" className={`${buttonClass({})} mt-5 w-full rounded-full`}>
+              How it works
+            </Link>
+          </Card>
 
-      <SignOut />
+          <SignOut className="lg:hidden" />
+        </div>
+      </div>
 
       {sheet === "start" && (
         <TitledModal title="Starting amount" onClose={() => setSheet(null)}>
@@ -171,14 +181,17 @@ function Account() {
   );
 }
 
-function SignOut() {
+function SignOut({ className }: { className: string }) {
   const { address, signOut } = useSession();
   if (!address) return null;
   return (
     <button
       type="button"
       onClick={signOut}
-      className="glass-flat mt-7 h-13 w-full rounded-full text-base font-semibold text-neg transition active:scale-[.98]"
+      className={cx(
+        "glass-flat mt-7 h-13 w-full rounded-full text-base font-semibold text-neg transition active:scale-[.98]",
+        className,
+      )}
     >
       Sign out
     </button>

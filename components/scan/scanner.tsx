@@ -2,7 +2,15 @@
 
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import type { Found, Market } from "@ybrand/sdk";
 import { Icon } from "@/components/icons/icon";
 import { Miss, type MissInfo } from "@/components/scan/miss";
@@ -113,6 +121,7 @@ export function Scanner() {
   const [byHand] = useLocalFlag(BY_HAND);
   const [steady, setSteady] = useState(0);
   const [torch, setTorch] = useState<boolean | null>(null);
+  const [dropping, setDropping] = useState(false);
 
   useEffect(() => {
     let stream: MediaStream | undefined;
@@ -244,6 +253,17 @@ export function Scanner() {
     }
   };
 
+  // On a computer the picture is often a file or a screenshot, so it can be pasted or dropped anywhere.
+  const onPaste = useEffectEvent((e: ClipboardEvent) => {
+    const file = e.clipboardData?.files[0];
+    if (file) void fromFile(file);
+  });
+  useEffect(() => {
+    const paste = (e: ClipboardEvent) => onPaste(e);
+    window.addEventListener("paste", paste);
+    return () => window.removeEventListener("paste", paste);
+  }, []);
+
   const toggleTorch = async () => {
     const next = !torch;
     try {
@@ -270,7 +290,23 @@ export function Scanner() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <main style={ON_VIDEO} className="fixed inset-0 overflow-hidden bg-[#101218] text-white">
+      <main
+        style={ON_VIDEO}
+        className="fixed inset-0 overflow-hidden bg-[#101218] text-white"
+        onDragOver={(e) => {
+          if (!e.dataTransfer.types.includes("Files")) return;
+          e.preventDefault();
+          setDropping(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDropping(false);
+          void fromFile(e.dataTransfer.files[0]);
+        }}
+      >
         <h1 className="sr-only">Scan a product or logo</h1>
         <video ref={video} playsInline muted className="absolute inset-0 size-full object-cover" />
         {photo && (
@@ -288,6 +324,12 @@ export function Scanner() {
           )}
         </AnimatePresence>
         {shown && <Locks key={shown.key} shown={shown} />}
+
+        {dropping && (
+          <div className="pointer-events-none absolute inset-4 z-20 grid place-items-center rounded-[40px] border-4 border-dashed border-white bg-black/50">
+            <p className="text-[26px] font-bold tracking-tight">Drop the photo to scan it</p>
+          </div>
+        )}
 
         <div className="absolute inset-x-4 top-[max(14px,env(safe-area-inset-top))] flex items-center gap-3">
           <Link
@@ -318,6 +360,13 @@ export function Scanner() {
             <p className="mt-1.5">
               Allow camera access in your browser settings, or choose a photo you already have.
             </p>
+            <PhotoInput
+              onFile={fromFile}
+              className="mt-5 flex h-13 items-center justify-center gap-2.5 rounded-full bg-white text-[17px] font-semibold text-black"
+            >
+              <Icon name="gallery" /> Choose a photo
+            </PhotoInput>
+            <p className="mt-3 hidden text-[15px] lg:block">You can also drop or paste one here.</p>
           </div>
         )}
 
@@ -329,49 +378,72 @@ export function Scanner() {
           ) : (
             <>
               {miss && <Miss key={miss.key} info={miss} />}
-              <div className="grid w-full max-w-80 grid-cols-3 items-center justify-items-center">
-                <label className="glass-video grid size-13 cursor-pointer place-items-center rounded-full transition focus-within:outline-2 focus-within:outline-white active:scale-95">
-                  <Icon name="gallery" size={24} />
-                  <span className="sr-only">Choose a photo</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="sr-only"
-                    onChange={(e) => {
-                      void fromFile(e.target.files?.[0]);
-                      e.target.value = "";
-                    }}
-                  />
-                </label>
-                <button
-                  type="button"
-                  aria-label="Scan now"
-                  disabled={!watching}
-                  onClick={() => void look()}
-                  className="glass-video grid size-20 place-items-center rounded-full transition active:scale-95 disabled:opacity-40"
-                >
-                  <span className="size-16 rounded-full bg-white" />
-                </button>
-                {torch != null && (
+              {(camera !== "off" || photo) && (
+                <div className="grid w-full max-w-80 grid-cols-3 items-center justify-items-center">
+                  <PhotoInput
+                    onFile={fromFile}
+                    className="glass-video grid size-13 place-items-center rounded-full"
+                  >
+                    <Icon name="gallery" size={24} />
+                    <span className="sr-only">Choose a photo</span>
+                  </PhotoInput>
                   <button
                     type="button"
-                    aria-label="Light"
-                    aria-pressed={torch}
-                    onClick={() => void toggleTorch()}
-                    className="glass-video grid size-13 place-items-center rounded-full transition active:scale-95 aria-pressed:bg-white aria-pressed:text-black"
+                    aria-label="Scan now"
+                    disabled={!watching}
+                    onClick={() => void look()}
+                    className="glass-video grid size-20 place-items-center rounded-full transition active:scale-95 disabled:opacity-40"
                   >
-                    <Icon name="flash" size={24} />
+                    <span className="size-16 rounded-full bg-white" />
                   </button>
-                )}
-              </div>
+                  {torch != null && (
+                    <button
+                      type="button"
+                      aria-label="Light"
+                      aria-pressed={torch}
+                      onClick={() => void toggleTorch()}
+                      className="glass-video grid size-13 place-items-center rounded-full transition active:scale-95 aria-pressed:bg-white aria-pressed:text-black"
+                    >
+                      <Icon name="flash" size={24} />
+                    </button>
+                  )}
+                </div>
+              )}
               <p className="glass-video mt-4 rounded-full px-4 py-1.5 text-center text-[13px]">
-                {byHand ? "The button sends a photo to our AI" : "Holding still sends a photo to our AI"}
+                {camera === "off"
+                  ? "The photo you choose goes to our AI"
+                  : byHand
+                    ? "The button sends a photo to our AI"
+                    : "Holding still sends a photo to our AI"}
               </p>
             </>
           )}
         </div>
       </main>
     </MotionConfig>
+  );
+}
+
+function PhotoInput(p: {
+  onFile: (file: File | undefined) => Promise<void>;
+  className: string;
+  children: ReactNode;
+}) {
+  return (
+    <label
+      className={`cursor-pointer transition focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white active:scale-95 ${p.className}`}
+    >
+      {p.children}
+      <input
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        onChange={(e) => {
+          void p.onFile(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+    </label>
   );
 }
 

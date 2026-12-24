@@ -25,7 +25,7 @@ export function BigPrice({ value }: { value: number | null }) {
   if (value == null) return <p className="text-[20px] text-t2">No price right now</p>;
   const text = price(value);
   return (
-    <p className="flex text-[52px] leading-none font-bold tracking-tight">
+    <p className="flex text-[52px] leading-none lg:text-[68px] font-bold tracking-tight">
       <span className="sr-only">{text} a share</span>
       <RollingNumber value={text} />
     </p>
@@ -73,7 +73,7 @@ export function PriceHero({
         </span>{" "}
         <span className="font-normal text-t2">{words}</span>
       </p>
-      <div className="relative -mx-5 mt-4 h-56 touch-pan-y">
+      <div className="relative -mx-5 mt-4 h-48 touch-pan-y lg:mx-0 lg:mt-6 lg:h-76">
         <LineChart
           data={values}
           color={down && !picked ? "var(--neg)" : "var(--pos)"}
@@ -81,7 +81,11 @@ export function PriceHero({
           label={`${name} share price, ${range.words}: from ${price(first[1])} to ${price(values.at(-1)!)}`}
         />
       </div>
-      <div role="radiogroup" aria-label="Chart range" className="mt-4 grid grid-cols-4 gap-1.5">
+      <div
+        role="radiogroup"
+        aria-label="Chart range"
+        className="mt-4 grid grid-cols-4 gap-1.5 lg:mt-6 lg:max-w-90"
+      >
         {RANGES.map((r) => (
           <button
             key={r.key}
@@ -93,7 +97,7 @@ export function PriceHero({
               setAt(null);
               setRange(r);
             }}
-            className="h-11 rounded-full text-[15px] font-semibold text-t2 transition active:scale-95 aria-checked:bg-t1 aria-checked:text-bg"
+            className="h-11 rounded-full text-[15px] font-semibold text-t2 transition hover:text-t1 active:scale-95 aria-checked:bg-t1 aria-checked:text-bg"
           >
             {r.key}
           </button>

@@ -12,12 +12,11 @@ import { Card } from "@/components/ui/card";
 import { TitledModal } from "@/components/ui/modal";
 import { useSession } from "@/components/wallet/session-context";
 import { api } from "@/lib/api";
+import { useMedia } from "@/lib/hooks/use-phone";
 import { inCatalog } from "@/lib/catalog";
 import { money } from "@/lib/format";
 import { SHELF, useLocalText, writeLocal } from "@/lib/hooks/use-local-flag";
 import { parseShelf, shelfKey, viewShelf, type ShelfView } from "@/lib/shelf";
-
-const PER_ROW = 3;
 
 function useShelf(): ShelfView[] {
   const [text] = useLocalText(SHELF);
@@ -102,13 +101,16 @@ export function ShelfStrip() {
   );
 }
 
-/** Every brand found or owned, three to a plank. */
+/** Every brand found or owned: three to a plank on a phone, more where there is room. */
 export function Shelf() {
   const items = useShelf();
   const [open, setOpen] = useState<ShelfView | null>(null);
+  const tablet = useMedia("(min-width: 640px)");
+  const desktop = useMedia("(min-width: 1024px)");
+  const perRow = desktop ? 6 : tablet ? 4 : 3;
   const owned = items.filter(isOwned).length;
-  const rows = Array.from({ length: Math.ceil(items.length / PER_ROW) }, (_, r) =>
-    items.slice(r * PER_ROW, (r + 1) * PER_ROW),
+  const rows = Array.from({ length: Math.ceil(items.length / perRow) }, (_, r) =>
+    items.slice(r * perRow, (r + 1) * perRow),
   );
 
   if (!items.length)
@@ -122,7 +124,7 @@ export function Shelf() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="mt-4 px-1">
+      <div className="mt-4 px-1 lg:max-w-130 lg:px-0">
         <p className="text-[17px] text-t2">
           {owned === items.length
             ? "You own a piece of everything here."
@@ -138,26 +140,27 @@ export function Shelf() {
         </span>
       </div>
 
-      <div className="mt-7 grid gap-7">
+      <div className="mt-7 grid gap-7 lg:mt-12 lg:gap-12">
         {rows.map((row, r) => (
           <div key={row.map(shelfKey).join()}>
-            <ul className="grid grid-cols-3">
+            <ul className="grid" style={{ gridTemplateColumns: `repeat(${perRow}, 1fr)` }}>
               {row.map((item, i) => (
                 <li key={shelfKey(item)} className="relative">
                   <button
                     type="button"
                     onClick={() => setOpen(item)}
-                    className="group flex w-full flex-col items-center"
+                    className="flex w-full flex-col items-center"
                   >
                     <motion.span
                       initial={{ y: -46, opacity: 0, rotate: -12 }}
                       animate={{ y: 0, opacity: 1, rotate: 0 }}
+                      whileHover={{ y: -8 }}
                       whileTap={{ y: -10, rotate: 8 }}
                       transition={{
                         type: "spring",
                         stiffness: 360,
                         damping: 15,
-                        delay: Math.min(r * PER_ROW + i, 12) * 0.05,
+                        delay: Math.min(r * perRow + i, 12) * 0.05,
                       }}
                     >
                       <Coin item={item} size={82} />
@@ -168,7 +171,10 @@ export function Shelf() {
                     <span className="line-clamp-1 px-1 text-[13px] text-t2 tabular-nums">{status(item)}</span>
                   </button>
                   {i === 0 && (
-                    <span className="pointer-events-none absolute top-20.5 left-0 w-[300%]">
+                    <span
+                      className="pointer-events-none absolute top-20.5 left-0"
+                      style={{ width: `${perRow * 100}%` }}
+                    >
                       <Plank />
                     </span>
                   )}

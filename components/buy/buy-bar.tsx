@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Bought } from "@/components/buy/bought";
 import { HoldButton } from "@/components/buy/hold-button";
 import { GoogleButton } from "@/components/wallet/google-button";
@@ -10,7 +10,8 @@ import { useSession } from "@/components/wallet/session-context";
 import { useTransaction } from "@/components/wallet/use-transaction";
 import { AmountField } from "@/components/ui/amount-field";
 import { Button } from "@/components/ui/button";
-import { Modal, WaitState } from "@/components/ui/modal";
+import { Card } from "@/components/ui/card";
+import { CloseButton, DismissContext, Modal, WaitState } from "@/components/ui/modal";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { MAX_USD, MIN_USD, parseUsd } from "@/lib/amount";
 import { api } from "@/lib/api";
@@ -23,23 +24,46 @@ type Props = { brand: string; name: string; image: string | null; issuer: string
 export function BuyBar(p: Props) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const title = useId();
   return (
     <>
-      <div className="glass-clear fixed bottom-[max(14px,env(safe-area-inset-bottom))] left-1/2 z-30 w-[min(608px,calc(100vw-32px))] -translate-x-1/2 rounded-full p-1.5">
+      <div className="glass-clear fixed bottom-[max(14px,env(safe-area-inset-bottom))] left-1/2 z-30 w-[min(608px,calc(100vw-32px))] -translate-x-1/2 rounded-full p-1.5 lg:hidden">
         <Button variant="primary" wide className="rounded-full" onClick={() => setOpen(true)}>
           Buy {p.name} from ${MIN_USD}
         </Button>
       </div>
       {open && (
-        <Modal onClose={() => setOpen(false)} locked={busy} labelledBy="buy-title" glass>
-          <Sheet {...p} onBusy={setBusy} />
+        <Modal onClose={() => setOpen(false)} locked={busy} labelledBy={title} glass>
+          <Sheet {...p} title={title} onBusy={setBusy} />
         </Modal>
       )}
     </>
   );
 }
 
-function Sheet({ brand, name, image, issuer, sharePrice, onBusy }: Props & { onBusy: (b: boolean) => void }) {
+/** The same form, always open beside the company on a computer. Closing its result starts a new buy. */
+export function BuyPanel(p: Props) {
+  const [turn, setTurn] = useState(0);
+  const title = useId();
+  return (
+    <Card aria-labelledby={title} className="p-6">
+      <DismissContext.Provider value={() => setTurn((n) => n + 1)}>
+        <Sheet key={turn} {...p} title={title} beside />
+      </DismissContext.Provider>
+    </Card>
+  );
+}
+
+function Sheet({
+  brand,
+  name,
+  image,
+  issuer,
+  sharePrice,
+  title,
+  beside,
+  onBusy,
+}: Props & { title: string; beside?: boolean; onBusy?: (b: boolean) => void }) {
   const session = useSession();
   const [start] = useLocalText(START);
   const [typed, setText] = useState<string | null>(null);
@@ -59,7 +83,7 @@ function Sheet({ brand, name, image, issuer, sharePrice, onBusy }: Props & { onB
   if (step.at === "busy")
     return (
       <div role="status">
-        <h2 id="buy-title" className="sr-only">
+        <h2 id={title} className="sr-only">
           Buying {name}
         </h2>
         <WaitState title={`Buying ${name}`} hint="This takes a few seconds." />
@@ -67,15 +91,24 @@ function Sheet({ brand, name, image, issuer, sharePrice, onBusy }: Props & { onB
     );
 
   if (step.at === "done")
-    return <Bought brand={brand} name={name} image={image} signature={step.signature} />;
+    return <Bought titleId={title} brand={brand} name={name} image={image} signature={step.signature} />;
 
   return (
     // Enter in the amount field must not spend money, so sending the form does nothing.
     <form onSubmit={(e) => e.preventDefault()}>
-      <h2 id="buy-title" className="text-center text-[17px] font-semibold">
-        Buy {name}
-      </h2>
+      <div className="relative">
+        <h2 id={title} className="px-11 text-center text-[17px] font-semibold">
+          Buy {name}
+        </h2>
+        {!beside && (
+          <span className="absolute -top-2.5 -right-2">
+            <CloseButton />
+          </span>
+        )}
+      </div>
       <AmountField
+        // Beside the page the form is there from the start, and must not take the focus from the rest.
+        autoFocus={!beside}
         value={text}
         onChange={(v) => {
           setText(v);
@@ -95,7 +128,7 @@ function Sheet({ brand, name, image, issuer, sharePrice, onBusy }: Props & { onB
         ) : null}
       </p>
 
-      <div className="mt-4 flex justify-center gap-2">
+      <div className="mt-4 grid grid-cols-4 gap-2">
         {["1", "5", "20", "100"].map((v) => (
           <button
             key={v}
@@ -105,7 +138,7 @@ function Sheet({ brand, name, image, issuer, sharePrice, onBusy }: Props & { onB
               setText(v);
               setError(null);
             }}
-            className="h-11 min-w-16 rounded-full bg-s2 px-4 font-semibold transition active:scale-95 aria-pressed:bg-ac aria-pressed:text-acink"
+            className="h-12 rounded-full bg-s2 font-semibold transition active:scale-95 aria-pressed:bg-ac aria-pressed:text-acink"
           >
             ${v}
           </button>

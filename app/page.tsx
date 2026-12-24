@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { BrandList, type Row } from "@/components/home/brand-list";
 import { SettingsLink } from "@/components/settings/avatar";
+import { Page } from "@/components/shell/page";
 import { api } from "@/lib/api";
 import { CATALOG, savedLogo } from "@/lib/catalog";
 import { WELCOMED } from "@/lib/welcome";
@@ -26,17 +27,20 @@ export default async function Home() {
     };
   });
   return (
-    <main className="mx-auto max-w-160 px-4 pt-[max(28px,env(safe-area-inset-top))] pb-32">
-      <div className="flex items-start justify-between gap-3">
-        <h1 className="px-1 text-[34px] leading-tight font-bold tracking-tight text-balance">
-          Be more than a customer.
-        </h1>
-        <SettingsLink />
-      </div>
-      <p className="mt-1 px-1 text-[17px] text-balance text-t2">
-        Pick a brand you love and own a piece from $1.
-      </p>
-      <BrandList rows={rows} />
-    </main>
+    <Page className="max-w-200">
+      <BrandList rows={rows}>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="px-1 text-[28px] leading-[1.12] font-bold tracking-tight text-balance lg:px-0 lg:text-[52px]">
+            Be more than a customer.
+          </h1>
+          <span className="shrink-0 lg:hidden">
+            <SettingsLink />
+          </span>
+        </div>
+        <p className="mt-1.5 px-1 text-[16px] text-balance text-t2 lg:mt-3 lg:px-0 lg:text-[19px]">
+          Pick a brand you love and own a piece from $1.
+        </p>
+      </BrandList>
+    </Page>
   );
 }

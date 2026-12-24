@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import { TabBar } from "@/components/shell/tab-bar";
 import { ToastProvider } from "@/components/shell/toast-provider";
 import { SessionProvider } from "@/components/wallet/session-provider";
+import { TopBar } from "@/components/shell/top-bar";
 import { QueryProvider } from "@/provider/query-provider";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ToastProvider>
           <QueryProvider>
             <SessionProvider>
+              <TopBar />
               {children}
               <TabBar />
             </SessionProvider>

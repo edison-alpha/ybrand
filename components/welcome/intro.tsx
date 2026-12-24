@@ -39,8 +39,8 @@ export function Intro({ brands, onSkip }: { brands: WelcomeBrand[]; onSkip: () =
   ];
 
   return (
-    <div className="flex min-h-dvh flex-col pt-[max(16px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))]">
-      <Logo className="mx-auto size-11 shrink-0 [@media(max-height:700px)]:hidden" />
+    <div className="relative flex min-h-dvh flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:content-center lg:gap-x-16 lg:px-8 pt-[max(16px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))]">
+      <Logo className="mx-auto size-11 shrink-0 lg:absolute lg:top-8 lg:left-1/2 lg:-translate-x-1/2 [@media(max-height:700px)]:hidden" />
       <div
         ref={track}
         role="region"
@@ -50,7 +50,7 @@ export function Intro({ brands, onSkip }: { brands: WelcomeBrand[]; onSkip: () =
           const el = e.currentTarget;
           setAt(Math.round(el.scrollLeft / el.clientWidth));
         }}
-        className="relative flex flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative flex flex-1 lg:h-[min(660px,78vh)] snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {SLIDES.map((s, i) => (
           <Slide key={s.title} title={s.title} text={s.text} main={i === 0}>
@@ -69,7 +69,7 @@ export function Intro({ brands, onSkip }: { brands: WelcomeBrand[]; onSkip: () =
             onClick={() =>
               track.current?.scrollTo({ left: i * track.current.clientWidth, behavior: "smooth" })
             }
-            className="grid h-11 min-w-6 place-items-center px-1"
+            className="grid h-11 min-w-9 place-items-center px-1"
           >
             <motion.span
               className={`block h-2 rounded-full ${i === at ? "bg-t1" : "bg-t3"}`}
@@ -82,11 +82,14 @@ export function Intro({ brands, onSkip }: { brands: WelcomeBrand[]; onSkip: () =
       </div>
 
       <motion.div
-        className="px-5 pt-2"
+        className="glass px-5 pt-2 max-lg:bg-transparent max-lg:shadow-none max-lg:backdrop-filter-none lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center lg:rounded-[40px] lg:p-8"
         initial={{ opacity: 0, y: 28 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 220, damping: 26, delay: 0.35 }}
       >
+        <p className="mb-6 hidden text-center text-[26px] font-bold tracking-tight lg:block">
+          Sign in to ybrand
+        </p>
         {error && (
           <p role="alert" className="mb-3 text-center text-neg">
             {error}
@@ -96,7 +99,7 @@ export function Intro({ brands, onSkip }: { brands: WelcomeBrand[]; onSkip: () =
         <button
           type="button"
           onClick={onSkip}
-          className="glass-flat mt-2.5 h-13 w-full rounded-full text-base font-semibold transition active:scale-[.98]"
+          className="glass-flat mt-2.5 h-13 w-full rounded-full text-base font-semibold transition lg:bg-s2 lg:shadow-none active:scale-[.98]"
         >
           Look around first
         </button>
@@ -132,10 +135,12 @@ function Slide({
         {seen && children}
       </div>
       <div className="min-h-40 text-center [@media(max-height:700px)]:min-h-28">
-        <Title className="text-[40px] leading-[1.08] [@media(max-height:700px)]:text-[30px] font-bold tracking-tight text-balance">
+        <Title className="text-[40px] leading-[1.08] lg:text-[56px] [@media(max-height:700px)]:text-[30px] font-bold tracking-tight text-balance">
           <Words text={title} play={seen} />
         </Title>
-        <p className="mx-auto mt-3 max-w-85 text-[17px] text-balance text-t2">{text}</p>
+        <p className="mx-auto mt-3 max-w-85 text-[17px] text-balance text-t2 lg:max-w-105 lg:text-[19px]">
+          {text}
+        </p>
       </div>
     </div>
   );

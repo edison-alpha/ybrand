@@ -58,7 +58,7 @@ export function Welcome({
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="mx-auto max-w-120 overflow-x-clip">
+      <main className={`mx-auto max-w-120 overflow-x-clip ${view === "login" ? "lg:max-w-292" : ""}`}>
         <AnimatePresence mode="wait">
           {view === "splash" ? (
             <motion.div

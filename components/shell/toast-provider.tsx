@@ -26,7 +26,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={api}>
       {children}
       <div
-        className="pointer-events-none fixed right-5 bottom-5 z-90 flex flex-col items-end gap-2 phone:right-4 phone:bottom-24"
+        className="pointer-events-none fixed right-5 bottom-5 z-90 flex flex-col items-end gap-2 max-lg:right-4 max-lg:bottom-24"
         aria-live="polite"
       >
         <AnimatePresence>

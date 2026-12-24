@@ -49,7 +49,7 @@ export function Button({
   );
 }
 
-/** Square 40px icon button: top bar actions, modal close. */
+/** Round 44px icon button: top bar actions, modal close. */
 export function IconButton({
   label,
   className,
@@ -61,7 +61,7 @@ export function IconButton({
     <button
       type={type}
       className={cx(
-        "relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-t2 transition hover:bg-hov hover:text-t1 active:scale-95",
+        "relative inline-flex size-11 shrink-0 items-center justify-center rounded-full text-t2 transition hover:bg-hov hover:text-t1 active:scale-95",
         className,
       )}
       aria-label={label}
