@@ -9,14 +9,19 @@ export function AmountField({
   onChange,
   autoFocus = true,
   field,
+  big,
 }: {
   value: string;
   onChange: (v: string) => void;
   autoFocus?: boolean;
   field?: RefObject<HTMLInputElement | null>;
+  /** Where the amount is all there is on the screen. */
+  big?: boolean;
 }) {
   return (
-    <label className="mt-5 flex items-center justify-center text-[56px] leading-none font-bold tracking-tight">
+    <label
+      className={`flex items-center justify-center leading-none font-bold tracking-tight ${big ? "text-[96px]" : "mt-5 text-[56px]"}`}
+    >
       <span className="sr-only">Amount in dollars</span>
       <span aria-hidden>$</span>
       <span className="relative">

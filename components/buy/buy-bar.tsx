@@ -9,6 +9,7 @@ import { HoldButton } from "@/components/buy/hold-button";
 import { GoogleButton } from "@/components/wallet/google-button";
 import { useSession } from "@/components/wallet/session-context";
 import { useTransaction } from "@/components/wallet/use-transaction";
+import { AmountDial } from "@/components/ui/amount-dial";
 import { AmountField } from "@/components/ui/amount-field";
 import { Card } from "@/components/ui/card";
 import { CloseButton, DismissContext, Modal, WaitState } from "@/components/ui/modal";
@@ -72,7 +73,7 @@ function Sheet({
   const [start] = useLocalText(START);
   const [typed, setText] = useState<string | null>(first ?? null);
   const text = typed ?? (start || String(DEFAULT_START));
-  // The mouse on one of the amounts shows it above, before anything is chosen.
+  // The mouse on the dial or one of the amounts shows it above, before anything is chosen.
   const [hover, setHover] = useState<string | null>(null);
   const big = hover ?? text;
   const field = useRef<HTMLInputElement>(null);
@@ -137,6 +138,17 @@ function Sheet({
           </>
         ) : null}
       </p>
+
+      <AmountDial
+        className="mt-1 -mb-1 h-16"
+        label="Amount in dollars, on a dial"
+        value={Number(big) || 0}
+        onPreview={(n) => setHover(n == null ? null : String(n))}
+        onChange={(n) => {
+          setText(String(n));
+          setError(null);
+        }}
+      />
 
       <div className="mt-4 grid grid-cols-5 gap-1.5">
         {AMOUNTS.map((v) => (

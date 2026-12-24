@@ -4,15 +4,16 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { CompanyLogo } from "@/components/brand/company-logo";
 import { Icon } from "@/components/icons/icon";
+import { AmountDial, DIAL_MAX } from "@/components/ui/amount-dial";
+import { AmountField } from "@/components/ui/amount-field";
 import { Button } from "@/components/ui/button";
-import { RollingNumber } from "@/components/ui/rolling-number";
 import { Backdrop } from "@/components/welcome/backdrop";
 import type { WelcomeBrand } from "@/components/welcome/slides";
 import { Words } from "@/components/welcome/words";
+import { MIN_USD, parseUsd } from "@/lib/amount";
 import { DEFAULT_START, PICKS, START, useLocalText } from "@/lib/hooks/use-local-flag";
 
 const STEPS = 3;
-const MAX_START = 100;
 
 /** After the first sign-in: brands, a starting amount, done. Both answers are used on the home and buy screens. */
 export function Setup({
@@ -230,44 +231,38 @@ export function Picker(p: {
   );
 }
 
-const TICKS = 41;
-
-/** A dollar dial: slide along the ticks and the figure rolls. The real control is a range input lying over them. */
+/** A dollar dial under the figure it sets. The figure can be typed as well. */
 export function Ruler({ value, onChange }: { value: number; onChange: (n: number) => void }) {
-  const at = ((value - 1) / (MAX_START - 1)) * (TICKS - 1);
+  const [preview, setPreview] = useState<number | null>(null);
+  // Kept while typing, because an empty or half-typed amount is not one to save.
+  const [typed, setTyped] = useState<string | null>(null);
+  const shown = preview ?? value;
   return (
-    <div>
-      <p aria-hidden className="flex justify-center text-[96px] leading-none font-bold tracking-tight">
-        <span className="leading-[1.2]">$</span>
-        <RollingNumber value={String(value)} />
-      </p>
-      <div className="relative mt-8 flex h-20 items-center justify-between rounded-3xl px-3 has-focus-visible:outline-2 has-focus-visible:outline-t1">
-        {Array.from({ length: TICKS }, (_, i) => {
-          const near = Math.max(0, 1 - Math.abs(i - at) / 5);
-          return (
-            <motion.span
-              key={i}
-              className="h-14 w-[3px] rounded-full bg-t1"
-              initial={false}
-              animate={{ scaleY: 0.22 + near * 0.78, opacity: 0.35 + near * 0.65 }}
-              transition={{ type: "spring", stiffness: 420, damping: 26 }}
-            />
-          );
-        })}
-        <input
-          type="range"
-          aria-label="Starting amount in dollars"
-          aria-valuetext={`$${value}`}
-          min={1}
-          max={MAX_START}
-          value={value}
-          onChange={(e) => onChange(Number(e.target.value))}
-          className="absolute inset-0 size-full cursor-grab touch-pan-y opacity-0 active:cursor-grabbing"
-        />
-      </div>
+    <div onBlur={() => setTyped(null)}>
+      <AmountField
+        big
+        autoFocus={false}
+        value={preview == null && typed != null ? typed : String(shown)}
+        onChange={(v) => {
+          setPreview(null);
+          setTyped(v);
+          const usd = parseUsd(v);
+          if (usd != null) onChange(usd);
+        }}
+      />
+      <AmountDial
+        className="mt-6"
+        label="Starting amount in dollars"
+        value={shown}
+        onPreview={setPreview}
+        onChange={(n) => {
+          setTyped(null);
+          onChange(n);
+        }}
+      />
       <div className="mt-1 flex justify-between px-3 text-[15px] text-t2">
-        <span>$1</span>
-        <span>${MAX_START}</span>
+        <span>${MIN_USD}</span>
+        <span>${DIAL_MAX}</span>
       </div>
     </div>
   );

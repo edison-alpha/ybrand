@@ -88,7 +88,7 @@ export function BuyButton(p: { name: string; start: string; onOpen: (usd: string
         end();
       }}
     >
-      <span className="inline-flex items-center gap-[0.28em]">
+      <span className="inline-flex items-center gap-[0.28em] leading-[1.2]">
         Buy {p.name} {shown ? "for" : "from"}
         <RollingNumber value={`$${shown ?? MIN_USD}`} />
       </span>
