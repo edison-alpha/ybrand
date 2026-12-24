@@ -170,9 +170,13 @@ export function Picker(p: {
   brands: Pick<WelcomeBrand, "id" | "name" | "image">[];
   picks: string[];
   onToggle: (id: string) => void;
+  /** More beside each other where there is room. */
+  wide?: boolean;
 }) {
   return (
-    <ul className="grid grid-cols-3 gap-x-2 gap-y-4">
+    <ul
+      className={`grid grid-cols-3 gap-x-2 gap-y-4 ${p.wide ? "sm:grid-cols-5 md:grid-cols-7 lg:gap-y-5" : ""}`}
+    >
       {p.brands.map((b, i) => {
         const on = p.picks.includes(b.id);
         return (

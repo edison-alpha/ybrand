@@ -25,13 +25,17 @@ export function Modal({
   labelledBy,
   wide,
   glass,
+  header,
   aside,
   children,
 }: {
   onClose: () => void;
   locked?: boolean;
   labelledBy?: string;
+  /** For a grid that has more to show where there is room. */
   wide?: boolean;
+  /** Stays in place while the content scrolls under it. */
+  header?: ReactNode;
   /** Frosted card without a border, over a blurred page. */
   glass?: boolean;
   /** Decoration drawn on the dialog next to the card; clicks pass through it to the backdrop. */
@@ -68,7 +72,7 @@ export function Modal({
         >
           {aside}
           <motion.div
-            className={`relative max-h-[min(86vh,760px)] w-full ${wide ? "max-w-125" : "max-w-110"} overflow-auto rounded-[40px] p-6 phone:max-h-[90dvh] phone:max-w-none phone:rounded-b-none phone:pt-0 phone:pb-[max(32px,env(safe-area-inset-bottom))] ${
+            className={`relative max-h-[min(86vh,760px)] w-full ${wide ? "max-w-210" : "max-w-110"} ${header ? "flex flex-col overflow-hidden" : "overflow-auto"} rounded-[40px] p-6 phone:max-h-[90dvh] phone:max-w-none phone:rounded-b-none phone:pt-0 phone:pb-[max(32px,env(safe-area-inset-bottom))] ${
               glass ? "glass" : "bg-s1"
             }`}
             initial={phone ? { y: "100%" } : { y: 16, scale: 0.96 }}
@@ -96,7 +100,16 @@ export function Modal({
                 <span className="h-1.25 w-10 rounded-full bg-t3/50" />
               </div>
             )}
-            <DismissContext.Provider value={() => setOpen(false)}>{children}</DismissContext.Provider>
+            <DismissContext.Provider value={() => setOpen(false)}>
+              {header}
+              {header ? (
+                <div className="-mx-6 -mb-6 min-h-0 overflow-auto mask-[linear-gradient(transparent,#000_12px)] px-6 pt-3 pb-6 phone:mb-0 phone:pb-0">
+                  {children}
+                </div>
+              ) : (
+                children
+              )}
+            </DismissContext.Provider>
           </motion.div>
         </motion.dialog>
       )}
@@ -109,22 +122,32 @@ export function TitledModal({
   title,
   onClose,
   locked,
+  wide,
   children,
 }: {
   title: string;
   onClose: () => void;
   locked?: boolean;
+  wide?: boolean;
   children: ReactNode;
 }) {
   const id = useId();
   return (
-    <Modal onClose={onClose} locked={locked} labelledBy={id} glass>
-      <div className="mb-3.5 flex items-center justify-between gap-3">
-        <h2 id={id} className="text-lg font-semibold tracking-tight">
-          {title}
-        </h2>
-        {!locked && <CloseButton />}
-      </div>
+    <Modal
+      onClose={onClose}
+      locked={locked}
+      labelledBy={id}
+      wide={wide}
+      glass
+      header={
+        <div className="mb-0.5 flex shrink-0 items-center justify-between gap-3">
+          <h2 id={id} className="text-lg font-semibold tracking-tight">
+            {title}
+          </h2>
+          {!locked && <CloseButton />}
+        </div>
+      }
+    >
       {children}
     </Modal>
   );

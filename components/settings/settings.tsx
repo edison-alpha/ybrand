@@ -123,8 +123,9 @@ export function Settings() {
         </TitledModal>
       )}
       {sheet === "picks" && (
-        <TitledModal title="Your brands" onClose={() => setSheet(null)}>
+        <TitledModal title="Your brands" wide onClose={() => setSheet(null)}>
           <Picker
+            wide
             brands={CATALOG.map((c) => ({ id: c.id, name: c.name, image: logos[c.id] ?? null }))}
             picks={picks}
             onToggle={(id) =>
