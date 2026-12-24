@@ -2,39 +2,42 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Bought } from "@/components/buy/bought";
+import { AMOUNTS, BuyButton } from "@/components/buy/buy-button";
 import { HoldButton } from "@/components/buy/hold-button";
 import { GoogleButton } from "@/components/wallet/google-button";
 import { useSession } from "@/components/wallet/session-context";
 import { useTransaction } from "@/components/wallet/use-transaction";
 import { AmountField } from "@/components/ui/amount-field";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CloseButton, DismissContext, Modal, WaitState } from "@/components/ui/modal";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { MAX_USD, MIN_USD, parseUsd } from "@/lib/amount";
 import { api } from "@/lib/api";
-import { START, useLocalText } from "@/lib/hooks/use-local-flag";
+import { DEFAULT_START, START, useLocalText } from "@/lib/hooks/use-local-flag";
 import { compactAmount, money } from "@/lib/format";
 
 type Props = { brand: string; name: string; image: string | null; issuer: string; sharePrice: number | null };
 
+const AMOUNT =
+  "h-12 rounded-full bg-s2 text-[15px] font-semibold transition active:scale-95 aria-pressed:bg-ac aria-pressed:text-acink";
+
 /** The buy button at the bottom of a company page, and the sheet it opens. */
 export function BuyBar(p: Props) {
-  const [open, setOpen] = useState(false);
+  const [start] = useLocalText(START);
+  // The amount the sheet opens with, or null while it is closed.
+  const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const title = useId();
   return (
     <>
       <div className="glass-clear fixed bottom-[max(14px,env(safe-area-inset-bottom))] left-1/2 z-30 w-[min(608px,calc(100vw-32px))] -translate-x-1/2 rounded-full p-1.5 lg:hidden">
-        <Button variant="primary" wide className="rounded-full" onClick={() => setOpen(true)}>
-          Buy {p.name} from ${MIN_USD}
-        </Button>
+        <BuyButton name={p.name} start={start || String(DEFAULT_START)} onOpen={setOpen} />
       </div>
       {open && (
-        <Modal onClose={() => setOpen(false)} locked={busy} labelledBy={title} glass>
-          <Sheet {...p} title={title} onBusy={setBusy} />
+        <Modal onClose={() => setOpen(null)} locked={busy} labelledBy={title} glass>
+          <Sheet {...p} title={title} first={open} onBusy={setBusy} />
         </Modal>
       )}
     </>
@@ -61,13 +64,18 @@ function Sheet({
   issuer,
   sharePrice,
   title,
+  first,
   beside,
   onBusy,
-}: Props & { title: string; beside?: boolean; onBusy?: (b: boolean) => void }) {
+}: Props & { title: string; first?: string; beside?: boolean; onBusy?: (b: boolean) => void }) {
   const session = useSession();
   const [start] = useLocalText(START);
-  const [typed, setText] = useState<string | null>(null);
-  const text = typed ?? (start || "5");
+  const [typed, setText] = useState<string | null>(first ?? null);
+  const text = typed ?? (start || String(DEFAULT_START));
+  // The mouse on one of the amounts shows it above, before anything is chosen.
+  const [hover, setHover] = useState<string | null>(null);
+  const big = hover ?? text;
+  const field = useRef<HTMLInputElement>(null);
   const { step, error, setError, run } = useTransaction(onBusy);
   const wallet = session.address;
   const cash = useQuery({
@@ -76,7 +84,7 @@ function Sheet({
     enabled: !!wallet,
   }).data?.usdc;
 
-  const usd = parseUsd(text);
+  const usd = parseUsd(big);
   const shares = usd != null && sharePrice ? compactAmount(usd / sharePrice) : null;
   const short = usd != null && cash != null && cash < usd;
 
@@ -109,8 +117,10 @@ function Sheet({
       <AmountField
         // Beside the page the form is there from the start, and must not take the focus from the rest.
         autoFocus={!beside}
-        value={text}
+        field={field}
+        value={big}
         onChange={(v) => {
+          setHover(null);
           setText(v);
           setError(null);
         }}
@@ -128,21 +138,36 @@ function Sheet({
         ) : null}
       </p>
 
-      <div className="mt-4 grid grid-cols-4 gap-2">
-        {["1", "5", "20", "100"].map((v) => (
+      <div className="mt-4 grid grid-cols-5 gap-1.5">
+        {AMOUNTS.map((v) => (
           <button
             key={v}
             type="button"
             aria-pressed={text === v}
+            onPointerEnter={(e) => e.pointerType === "mouse" && setHover(v)}
+            onPointerLeave={() => setHover(null)}
             onClick={() => {
               setText(v);
               setError(null);
             }}
-            className="h-12 rounded-full bg-s2 font-semibold transition active:scale-95 aria-pressed:bg-ac aria-pressed:text-acink"
+            className={AMOUNT}
           >
             ${v}
           </button>
         ))}
+        <button
+          type="button"
+          aria-pressed={!AMOUNTS.includes(text)}
+          aria-label="Type another amount"
+          onClick={() => {
+            if (AMOUNTS.includes(text)) setText("");
+            setError(null);
+            field.current?.focus();
+          }}
+          className={AMOUNT}
+        >
+          Other
+        </button>
       </div>
 
       <dl className="mt-6 grid grid-cols-[1fr_auto] gap-y-2 text-[15px]">

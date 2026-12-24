@@ -1,5 +1,6 @@
 "use client";
 
+import type { RefObject } from "react";
 import { RollingNumber } from "@/components/ui/rolling-number";
 
 /** The big dollar figure a person types into. The digits roll; the real field lies on top with only its caret showing. */
@@ -7,10 +8,12 @@ export function AmountField({
   value,
   onChange,
   autoFocus = true,
+  field,
 }: {
   value: string;
   onChange: (v: string) => void;
   autoFocus?: boolean;
+  field?: RefObject<HTMLInputElement | null>;
 }) {
   return (
     <label className="mt-5 flex items-center justify-center text-[56px] leading-none font-bold tracking-tight">
@@ -19,6 +22,7 @@ export function AmountField({
       <span className="relative">
         <RollingNumber value={value || "0"} />
         <input
+          ref={field}
           autoFocus={autoFocus}
           inputMode="decimal"
           autoComplete="off"
