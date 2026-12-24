@@ -57,9 +57,14 @@ export type Token = { mint: string; symbol: string; issuer: string; price: numbe
 export type Cost = { cost: number | null };
 
 /**
- * Two sentences on what the company does, or null when nothing reliable is known.
+ * Three sentences on the company: what it does, how it earns money and one risk. Written by AI, or null when nothing reliable is known.
  */
 export type About = { text: string | null };
+
+/**
+ * Two sentences on what the latest news says. Written by AI, or null when there is no news about the company.
+ */
+export type Brief = { text: string | null };
 
 export type NewsItem = { title: string; url: string; source: string | null; postedAt: string };
 
@@ -109,6 +114,52 @@ export type Found = {
  * `thing` says what the photo shows, for when there is no brand on it.
  */
 export type ScanResult = { found: Array<Found>; thing: string | null };
+
+export type ReceiptItem = {
+  /**
+   * The line as printed.
+   */
+  raw: string | null;
+  name: string;
+  qty: number;
+  /**
+   * Paid for the whole line, in the receipt's currency.
+   */
+  price: number | null;
+  /**
+   * Who owns the brand, or null when nobody could tell.
+   */
+  company: string | null;
+  /**
+   * How sure the AI is, 0 to 1. Below 0.7 the person has to confirm the line.
+   */
+  confidence: number;
+  /**
+   * Null when the owner's stock is not available as a token.
+   */
+  brand: Market | null;
+};
+
+/**
+ * What a shop receipt says. The photo is not kept. No items means that there was no receipt to read.
+ */
+export type Receipt = {
+  store: string | null;
+  /**
+   * Such as 2026-12-24.
+   */
+  date: string | null;
+  /**
+   * Three letters, such as IDR.
+   */
+  currency: string | null;
+  total: number | null;
+  /**
+   * Dollars for one unit of the currency, or null when unknown.
+   */
+  usdRate: number | null;
+  items: Array<ReceiptItem>;
+};
 
 /**
  * A base64 transaction for the person's wallet to sign. Send it back signed, with the same `requestId` and `ticket`.

@@ -20,6 +20,10 @@ export const THEME = "theme";
 export const AVATAR = "avatar";
 /** The brands found or bought, as JSON. See lib/shelf.ts. */
 export const SHELF = "shelf";
+/** Receipts, as JSON. See lib/receipts.ts. */
+export const RECEIPTS = "receipts";
+/** The amount last chosen for a receipt: dollars, or "round". */
+export const RECEIPT_AMOUNT = "receipt-amount";
 
 /** Changes a stored text outside of rendering, from what is stored right now. A full storage leaves it as it was. */
 export function writeLocal(key: string, change: (now: string) => string): void {

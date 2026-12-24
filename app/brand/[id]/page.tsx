@@ -71,7 +71,7 @@ export default async function BrandPage({ params }: Props) {
               </div>
             </div>
           </Hills>
-          <Sheet>
+          <Sheet footer>
             <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_392px] lg:items-start lg:gap-6">
               <div className="flex flex-col gap-3.5 lg:gap-5">
                 <Suspense fallback={<Skeleton className="h-68 w-full rounded-[32px]! lg:h-100" />}>
@@ -98,16 +98,16 @@ export default async function BrandPage({ params }: Props) {
                   </Suspense>
                 </section>
 
+                <Suspense fallback={<Skeleton className="h-68 w-full rounded-[28px]" />}>
+                  <News id={r.id} name={name} />
+                </Suspense>
+
                 <Card>
                   <h2 className="mb-1 text-[17px] font-semibold">Stock details</h2>
                   <Suspense fallback={<SkeletonLines lines={6} className="mt-3" />}>
                     <Details r={r} tokens={tokens} points={points} />
                   </Suspense>
                 </Card>
-
-                <Suspense>
-                  <News id={r.id} />
-                </Suspense>
 
                 <p className="px-3 text-[13px] text-t2">
                   <CoinGeckoCredit lead="Company and price data from" />
@@ -134,12 +134,16 @@ export default async function BrandPage({ params }: Props) {
 }
 
 async function About({ r }: { r: Brand }) {
-  const text = inCatalog(r.id)?.about ?? (await api.about(r.id).catch(() => null))?.text;
+  const ours = inCatalog(r.id)?.about;
+  const text = ours ?? (await api.about(r.id).catch(() => null))?.text;
   return (
-    <p className="text-[17px] leading-relaxed">
-      {text ??
-        `${r.name} is a listed company with the ticker ${r.symbol.toUpperCase()}. We haven't written about it yet.`}
-    </p>
+    <>
+      <p className="text-[17px] leading-relaxed">
+        {text ??
+          `${r.name} is a listed company with the ticker ${r.symbol.toUpperCase()}. We haven't written about it yet.`}
+      </p>
+      {text && !ours && <p className="mt-1.5 text-[13px] text-t2">Written by AI. It can be wrong.</p>}
+    </>
   );
 }
 
@@ -253,32 +257,52 @@ const compactCents = (usd: number) =>
 
 const DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 
-async function News({ id }: { id: string }) {
+async function News({ id, name }: { id: string; name: string }) {
   const items = await api.news(id).catch(() => null);
-  // Without the news plan, or without news, the section stays away instead of explaining itself.
-  if (!items?.length) return null;
+  if (!items) return null;
   return (
     <Card>
-      <h2 className="mb-1.5 text-[17px] font-semibold">Latest news</h2>
-      <ul className="-mx-2">
-        {items.slice(0, 4).map((n) => (
-          <li key={n.url}>
-            <a
-              href={n.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block rounded-2xl px-2 py-2 transition hover:bg-hov"
-            >
-              <span className="line-clamp-2 font-medium">{n.title}</span>
-              <span className="text-[14px] text-t2">
-                {n.source && `${n.source}, `}
-                {DAY.format(new Date(n.postedAt))}
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
+      <h2 className="mb-1.5 text-[17px] font-semibold">In the news</h2>
+      {items.length > 0 ? (
+        <>
+          <Suspense fallback={<SkeletonLines lines={3} className="mb-3" />}>
+            <Brief id={id} />
+          </Suspense>
+          <ul className="-mx-2">
+            {items.slice(0, 4).map((n) => (
+              <li key={n.url}>
+                <a
+                  href={n.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block rounded-2xl px-2 py-2 transition hover:bg-hov"
+                >
+                  <span className="line-clamp-2 font-medium">{n.title}</span>
+                  <span className="text-[14px] text-t2">
+                    {n.source && `${n.source}, `}
+                    {DAY.format(new Date(n.postedAt))}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="text-t2">No recent news about {name}.</p>
+      )}
     </Card>
+  );
+}
+
+/** What the headlines below it come down to. Without an answer from the AI the headlines stand on their own. */
+async function Brief({ id }: { id: string }) {
+  const text = (await api.brief(id).catch(() => null))?.text;
+  if (!text) return null;
+  return (
+    <div className="mb-2 rounded-[20px] bg-s2 p-4">
+      <p className="text-[17px] leading-relaxed">{text}</p>
+      <p className="mt-1.5 text-[13px] text-t2">AI summary of the news. It can be wrong and is not advice.</p>
+    </div>
   );
 }
 

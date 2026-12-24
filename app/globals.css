@@ -1,10 +1,10 @@
 @layer theme, base, components, utilities;
 @import "tailwindcss";
 @import "../styles/tokens.css";
+@import "../styles/icons.css";
 
 @theme inline {
-  /* Apple devices use San Francisco, which the glass style is drawn for; everything else gets Inter. */
-  --font-sans: -apple-system, BlinkMacSystemFont, var(--font-inter), Inter, system-ui, sans-serif;
+  --font-sans: var(--font-nunito), Nunito, ui-rounded, system-ui, sans-serif;
   --color-bg: var(--bg);
   --color-s1: var(--s1);
   --color-s2: var(--s2);
@@ -345,4 +345,22 @@ html[data-splash] .splash svg {
 /* The hills in the evening. */
 [data-theme="dark"] .dusk {
   filter: brightness(0.5) saturate(1.15);
+}
+
+/* The foot of the page: night over the hills, with the first light at the bottom edge. */
+.foot {
+  background:
+    radial-gradient(60% 46% at 24% 100%, rgb(70 108 255 / 0.55), transparent 72%),
+    linear-gradient(to top, #b9ccff 0, #5f83ff 10px, rgb(38 72 226 / 0.6) 34px, transparent 110px), #0a1233;
+}
+
+/* A torn-off strip of paper: teeth along the lower edge. */
+.paper {
+  --tooth: 12px;
+  border-radius: 14px 14px 0 0;
+  /* A row of triangles pointing down, under a plain block that overlaps it by a pixel. */
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth) / 2 + 1px) no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, transparent 0) bottom / var(--tooth)
+      calc(var(--tooth) / 2) repeat-x;
 }

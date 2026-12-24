@@ -1,10 +1,11 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useDeferredValue, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useRef } from "react";
 import { CoinGeckoCredit } from "@/components/brand/coingecko";
 import { CompanyLogo } from "@/components/brand/company-logo";
+import { useStockLogos } from "@/components/brand/use-logos";
 import { ShelfStrip } from "@/components/shelf/shelf";
 import { Icon } from "@/components/icons/icon";
 import { ViewIcon } from "@/components/icons/view-icon";
@@ -14,6 +15,7 @@ import { api, messageOf } from "@/lib/api";
 import { brandSurface } from "@/lib/brand-colors";
 import { pct, price } from "@/lib/format";
 import { PICKS, useLocalFlag, useLocalText } from "@/lib/hooks/use-local-flag";
+import { setSearch, useSearch } from "@/lib/search";
 
 export type Row = {
   id: string;
@@ -34,7 +36,20 @@ export function BrandList({ rows: listed }: { rows: Row[] }) {
     ...listed.filter((r) => picks.includes(r.id)),
     ...listed.filter((r) => !picks.includes(r.id)),
   ];
-  const [text, setText] = useState("");
+  const { text, open } = useSearch();
+  const top = useRef<HTMLDivElement>(null);
+  // On a phone the field is at the bottom, so the results take the whole screen above it.
+  // Closing the search goes back to where the page was.
+  const from = useRef<number | null>(null);
+  useEffect(() => {
+    if (open) {
+      from.current = window.scrollY;
+      top.current?.scrollIntoView();
+    } else if (from.current != null) {
+      window.scrollTo(0, from.current);
+      from.current = null;
+    }
+  }, [open]);
   const [asList, setAsList] = useLocalFlag("brands-list");
   const q = useDeferredValue(text.trim().toLowerCase());
   const shown = q ? rows.filter((r) => `${r.name} ${r.makes} ${r.symbol}`.toLowerCase().includes(q)) : rows;
@@ -44,23 +59,36 @@ export function BrandList({ rows: listed }: { rows: Row[] }) {
     enabled: q.length > 1,
     staleTime: 600_000,
   });
-  const others: Row[] = (q.length > 1 ? (more.data ?? []) : [])
-    .filter((m) => !rows.some((r) => r.id === m.id))
-    .map((m) => ({
-      ...m,
-      makes: m.symbol.toUpperCase(),
-      color: null,
-      image: null,
-      price: null,
-      change: null,
-    }));
+  const found = (q.length > 1 ? (more.data ?? []) : []).filter((m) => !rows.some((r) => r.id === m.id));
+  const logos = useStockLogos(q.length > 1);
+  // A stock listed after the logos were saved: its own page knows the picture.
+  const asked = useQueries({
+    queries: (logos ? found.filter((m) => !logos[m.id]) : []).map((m) => ({
+      queryKey: ["logo", m.id],
+      queryFn: async () => {
+        const { image } = await api.brand(m.id);
+        // Some issuers put their own logo there, which would look like the company's.
+        return { id: m.id, image: image && /dinari-logo|missing_/.test(image) ? null : image };
+      },
+      staleTime: Infinity,
+      retry: false,
+    })),
+  });
+  const others = found.map((m): Row => ({
+    ...m,
+    makes: m.symbol.toUpperCase(),
+    color: null,
+    image: logos?.[m.id] ?? asked.find((a) => a.data?.id === m.id)?.data?.image ?? null,
+    price: null,
+    change: null,
+  }));
   const all = [...shown, ...others];
   const searching = q.length > 1 && more.isPending;
 
   return (
-    <>
-      <div className="sticky top-[max(10px,env(safe-area-inset-top))] z-20 flex lg:top-20">
-        <label className="glass-clear flex h-13 flex-1 items-center gap-2.5 rounded-full pr-1 pl-4.5 lg:h-15 focus-within:outline-2 focus-within:outline-t1">
+    <div ref={top} className={open ? "min-h-dvh scroll-mt-4" : undefined}>
+      <div className="sticky top-20 z-20 flex max-lg:hidden">
+        <label className="glass-clear flex h-15 flex-1 items-center gap-2.5 rounded-full pr-1 pl-4.5 focus-within:outline-2 focus-within:outline-t1">
           <Icon name="search" />
           <span className="sr-only">Search a product or company</span>
           <input
@@ -70,7 +98,7 @@ export function BrandList({ rows: listed }: { rows: Row[] }) {
             // Results come while typing, so the search key only has to put the keyboard away.
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => setSearch({ text: e.target.value })}
             placeholder="iPhone, Sprite, Nike"
             autoComplete="off"
             className="h-full flex-1 bg-transparent text-[17px] outline-none placeholder:text-t3 [&::-webkit-search-cancel-button]:hidden"
@@ -80,7 +108,7 @@ export function BrandList({ rows: listed }: { rows: Row[] }) {
               type="button"
               aria-label="Clear the search"
               onClick={() => {
-                setText("");
+                setSearch({ text: "" });
                 field.current?.focus();
               }}
               className="grid size-11 shrink-0 place-items-center rounded-full text-t2 transition active:scale-90"
@@ -91,7 +119,23 @@ export function BrandList({ rows: listed }: { rows: Row[] }) {
         </label>
       </div>
 
-      {!q && <ShelfStrip />}
+      {!q && !open && <ShelfStrip />}
+      {!q && !open && (
+        <Link
+          href="/scan?mode=receipt"
+          className="glass-flat mt-3 flex items-center gap-3 rounded-[28px] p-4.5 transition active:scale-[.98]"
+        >
+          <span className="flex-1">
+            <span className="block text-[19px] leading-tight font-extrabold tracking-tight">
+              Turn a receipt into shares
+            </span>
+            <span className="mt-0.5 block text-[15px] text-t2">
+              Shop as usual, then own a piece of what you bought.
+            </span>
+          </span>
+          <Icon name="chev-right" size={18} />
+        </Link>
+      )}
 
       <div className="mt-6 mb-2.5 flex items-center justify-between px-1 lg:mt-10 lg:mb-4 lg:px-0">
         <h2 className="text-[26px] font-extrabold tracking-[-0.03em] lg:text-[36px]">Brands</h2>
@@ -145,7 +189,7 @@ export function BrandList({ rows: listed }: { rows: Row[] }) {
           <CoinGeckoCredit lead="Prices from" />
         </p>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -177,7 +221,10 @@ function CompanyCard({ r }: { r: Row }) {
           </span>
         )}
       </span>
-      <span className="mt-auto line-clamp-2 pt-3 text-[22px] leading-[1.05] font-extrabold tracking-[-0.035em] lg:text-[25px]">
+      <span
+        // A very long word, such as Optoelectronics, would be cut off at the card's edge.
+        className={`mt-auto line-clamp-2 pt-3 leading-[1.05] font-extrabold tracking-[-0.035em] ${/\S{13}/.test(r.name) ? "text-[17px] lg:text-[21px]" : "text-[22px] lg:text-[25px]"}`}
+      >
         {r.name}
       </span>
       <span className="mt-1 line-clamp-1 text-[14px] font-medium">{r.makes}</span>

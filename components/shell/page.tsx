@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { BackLink } from "@/components/shell/back-link";
+import { Footer } from "@/components/shell/footer";
 import { art } from "@/lib/welcome-art";
 
 /** The hills are a picture, so what stands on them is white whatever the theme. */
@@ -20,13 +21,13 @@ export const WIDTH = "mx-auto max-w-200 px-4 lg:max-w-292 lg:px-8";
  * The frame of a page: the hills of the welcome screens at the top with `hero` on them, and the content on a sheet that
  * lies over their foot. On a computer the hills run on behind the top bar, and are as high on every page, so nothing jumps between pages.
  */
-export function Page({ hero, children }: { hero: ReactNode; children: ReactNode }) {
+export function Page({ hero, footer, children }: { hero: ReactNode; footer?: boolean; children: ReactNode }) {
   return (
     <main>
       <Hills>
         <div className={WIDTH}>{hero}</div>
       </Hills>
-      <Sheet>{children}</Sheet>
+      <Sheet footer={footer}>{children}</Sheet>
     </main>
   );
 }
@@ -49,10 +50,16 @@ export function Hills({ children }: { children: ReactNode }) {
   );
 }
 
-export function Sheet({ children }: { children: ReactNode }) {
+/** `footer` is for pages anyone may read. Personal ones, such as the wallet and the settings, end with their content. */
+export function Sheet({ footer, children }: { footer?: boolean; children: ReactNode }) {
   return (
-    <div className="relative -mt-10 rounded-t-[40px] bg-bg pt-5 pb-32 lg:-mt-12 lg:rounded-t-[48px] lg:pt-8 lg:pb-20">
-      <div className={WIDTH}>{children}</div>
+    <div
+      className={`relative -mt-10 rounded-t-[40px] bg-bg pt-5 pb-32 lg:-mt-12 lg:rounded-t-[48px] lg:pt-8 ${footer ? "lg:pb-8" : "lg:pb-20"}`}
+    >
+      <div className={WIDTH}>
+        {children}
+        {footer && <Footer />}
+      </div>
     </div>
   );
 }

@@ -11,6 +11,7 @@ export const metadata: Metadata = {
 export default function TermsPage() {
   return (
     <Page
+      footer
       hero={
         <PageTitle text="What you agree to when you use ybrand. Last changed on 24 December 2026.">
           Terms

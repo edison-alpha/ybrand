@@ -14,3 +14,12 @@ export const useLogos = (): Record<string, string> =>
     }),
     staleTime: Infinity,
   }).data ?? SAVED;
+
+/** Saved pictures of every listed stock. A file of its own, loaded once somebody searches. */
+export const useStockLogos = (enabled: boolean): Record<string, string> | undefined =>
+  useQuery({
+    queryKey: ["stock-logos"],
+    queryFn: async (): Promise<Record<string, string>> => (await import("@/lib/stock-logos.json")).default,
+    enabled,
+    staleTime: Infinity,
+  }).data;

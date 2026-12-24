@@ -220,9 +220,7 @@ function Sheet({
         )}
       </div>
       <p className="mt-4 text-center text-[13px] leading-relaxed text-t2">
-        You get a token issued by {issuer} that follows the share price. It has no voting rights, its price
-        can fall, and it isn&apos;t offered to people in the US and some other countries. ybrand isn&apos;t
-        affiliated with the company.{" "}
+        Token by {issuer}, no voting rights. Its price can fall.{" "}
         <Link href="/about" className="whitespace-nowrap underline">
           How it works
         </Link>

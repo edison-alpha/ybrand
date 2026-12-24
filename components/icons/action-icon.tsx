@@ -1,3 +1,12 @@
+import type { CSSProperties } from "react";
+
+/** Movements from styles/icons.css: the plus and the circle of arrows turn onto themselves, the arrow flies off. */
+const MOVES = {
+  add: { "--m": "i-turn", "--r": "90deg" },
+  send: { "--m": "i-pass", "--x": "0px", "--y": "-12px" },
+  swap: { "--m": "i-turn", "--r": "180deg" },
+};
+
 const PATHS = {
   add: "M12 5v14M5 12h14",
   send: "M12 19.5v-15M5.5 11 12 4.5l6.5 6.5",
@@ -17,7 +26,7 @@ export function ActionIcon({ kind }: { kind: keyof typeof PATHS }) {
       strokeLinejoin="round"
       aria-hidden
     >
-      <path d={PATHS[kind]} />
+      <path className="mv" style={MOVES[kind] as CSSProperties} d={PATHS[kind]} />
     </svg>
   );
 }

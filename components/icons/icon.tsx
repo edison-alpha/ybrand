@@ -1,5 +1,6 @@
 import { cx } from "@/utils/cx";
 import { ICON_FILLED } from "@/components/icons/icon-filled.generated";
+import { ICON_MOVING } from "@/components/icons/icon-moving";
 import { ICON_SVG, type IconName as OutlineName } from "@/components/icons/icon-svg.generated";
 
 /** SAMA's set plus the ones this app adds, which exist only as filled glyphs. */
@@ -18,7 +19,7 @@ const SIZE: Record<IconSize, string> = {
 
 /**
  * An icon from the app's set: filled, rounded Solar glyphs where one exists, the outlined demo glyph otherwise
- * (chevrons, close, plus, check). The markup is static strings from our own build output; fill and strokes follow
+ * (chevrons, close, plus, check). Most of them move inside when their button is hovered (icon-moving.ts). The markup is static strings from our own build output; fill and strokes follow
  * `currentColor`, so the colour comes from the parent's text colour.
  */
 export function Icon({
@@ -43,7 +44,7 @@ export function Icon({
         className,
       )}
       aria-hidden="true"
-      dangerouslySetInnerHTML={{ __html: filled ?? ICON_SVG[name as OutlineName] }}
+      dangerouslySetInnerHTML={{ __html: ICON_MOVING[name] ?? filled ?? ICON_SVG[name as OutlineName] }}
     />
   );
 }

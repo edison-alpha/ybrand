@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ReceiptCards } from "@/components/receipt/receipt-cards";
 import { Shelf } from "@/components/shelf/shelf";
 import { Page, PageTitle } from "@/components/shell/page";
 
@@ -8,6 +9,7 @@ export default function ShelfPage() {
   return (
     <Page hero={<PageTitle text="Every brand you find lands here.">My shelf</PageTitle>}>
       <Shelf />
+      <ReceiptCards />
     </Page>
   );
 }

@@ -1,5 +1,6 @@
 import type {
   About,
+  Brief,
   Brand,
   Cost,
   Holdings,
@@ -7,6 +8,7 @@ import type {
   NewsItem,
   Point,
   Prepared,
+  Receipt,
   ScanResult,
   SearchHit,
   Sent,
@@ -72,6 +74,8 @@ export function createClient({ baseUrl, init }: Options) {
   const brand = (id: string, part = "") => `/v1/brands/${encodeURIComponent(id)}${part}`;
 
   return {
+    /** Which parts of the API are switched on. */
+    health: () => call<{ ok: boolean; scan: boolean; signIn: boolean; trading: boolean }>("/health"),
     /** The companies on the home screen, with price and logo. */
     markets: () => call<Market[]>("/v1/markets"),
     /** Every company with a token, by name or ticker. */
@@ -86,9 +90,14 @@ export function createClient({ baseUrl, init }: Options) {
     cost: (id: string) => call<Cost>(brand(id, "/cost"), { wait: 25 }),
     about: (id: string) => call<About>(brand(id, "/about"), { wait: 35 }),
     news: (id: string) => call<NewsItem[]>(brand(id, "/news")),
+    /** What that news comes down to, in two sentences by AI. */
+    brief: (id: string) => call<Brief>(brand(id, "/brief"), { wait: 45 }),
 
     /** `image` is a JPEG as a data URL, below 2 MB. */
     scan: (image: string) => call<ScanResult>("/v1/scan", { body: { image }, wait: 50 }),
+
+    /** Reads a shop receipt: its items and the companies behind them. The same kind of `image`, but larger. */
+    receipt: (image: string) => call<Receipt>("/v1/receipts", { body: { image }, wait: 85 }),
 
     /** What a wallet holds and what it is worth now. */
     holdings: (owner: string) => call<Holdings>(`/v1/holdings?owner=${encodeURIComponent(owner)}`),

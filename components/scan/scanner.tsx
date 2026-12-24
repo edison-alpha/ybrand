@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -14,15 +15,18 @@ import {
 import type { Found, Market } from "@ybrand/sdk";
 import { Icon } from "@/components/icons/icon";
 import { Miss, type MissInfo } from "@/components/scan/miss";
-import { BY_HAND, SHELF, useLocalFlag, writeLocal } from "@/lib/hooks/use-local-flag";
-import { Answer, Locks, type Area, type Shown } from "@/components/scan/found";
+import { BY_HAND, RECEIPTS, SHELF, useLocalFlag, writeLocal } from "@/lib/hooks/use-local-flag";
+import { Answer, Earlier, findKey, Locks, type Area, type Shown } from "@/components/scan/found";
 import { api, messageOf } from "@/lib/api";
 import { inCatalog, savedLogo } from "@/lib/catalog";
+import { addReceipt, parseReceipts, receiptId } from "@/lib/receipts";
 import { addTo, parseShelf } from "@/lib/shelf";
 import { moved, toGrey, WATCH_H, WATCH_W, watcher } from "@/lib/steady";
 
 /** Long side of the picture that is sent: enough to read a logo, quick on mobile data. */
 const MAX_SIDE = 768;
+/** A receipt has small print. */
+const MAX_SIDE_RECEIPT = 1600;
 const WATCH_MS = 180;
 /** Pictures the camera may send by itself in one visit. After that only the button does. */
 const AUTO_MAX = 30;
@@ -35,9 +39,10 @@ const WHOLE: Area = { left: 0, top: 0, width: 1, height: 1 };
 
 type Box = { x: number; y: number; w: number; h: number };
 type Photo = { src: string; area: Area };
+type Mode = "brand" | "receipt";
 
-function draw(source: CanvasImageSource, from: Box): string {
-  const k = Math.min(1, MAX_SIDE / Math.max(from.w, from.h));
+function draw(source: CanvasImageSource, from: Box, side: number): string {
+  const k = Math.min(1, side / Math.max(from.w, from.h));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(from.w * k);
   canvas.height = Math.round(from.h * k);
@@ -47,7 +52,6 @@ function draw(source: CanvasImageSource, from: Box): string {
   return canvas.toDataURL("image/jpeg", 0.8);
 }
 
-/** The logos are the animation, so they have to be there when it starts. */
 /** Our own name and saved logo for companies in the catalogue, the same as on the home screen. */
 const known = (b: Market): Market => ({
   ...b,
@@ -55,6 +59,7 @@ const known = (b: Market): Market => ({
   image: savedLogo(b.id) ?? b.image,
 });
 
+/** The logos are the animation, so they have to be there when it starts. */
 async function loadLogos(found: Found[]) {
   const all = found
     .flatMap((f) => [f.brand, ...f.similar])
@@ -92,6 +97,12 @@ function watchCanvas(): CanvasRenderingContext2D {
 const sameBrands = (a: Found[], b: Found[]) =>
   a.length === b.length && a.every((f) => b.some((o) => o.company === f.company));
 
+/**
+ * The finds of this visit, put aside while the person looks at one of the companies, so coming back to the camera still
+ * shows them. Closing the camera ends the visit.
+ */
+let aside: Found[] = [];
+
 /** Where a whole photo lies on the page, as shares of it. */
 function fitted(w: number, h: number): Area {
   const k = Math.min(window.innerWidth / w, window.innerHeight / h);
@@ -103,8 +114,12 @@ function fitted(w: number, h: number): Area {
 /**
  * A live scanner. Nothing has to be pressed: whenever the picture holds still on something new it is checked, and the
  * companies found lock onto their products. The view stays live, so pointing at the next thing replaces the answer.
+ * A receipt is read once, at the press of the button, and opens as a page of its own.
  */
-export function Scanner() {
+export function Scanner({ start }: { start: Mode }) {
+  const router = useRouter();
+  const [mode, setMode] = useState<Mode>(start);
+  const receipt = mode === "receipt";
   const video = useRef<HTMLVideoElement>(null);
   const track = useRef<MediaStreamTrack | null>(null);
   const watch = useRef(watcher());
@@ -115,6 +130,8 @@ export function Scanner() {
   const [busy, setBusy] = useState(false);
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [shown, setShown] = useState<Shown | null>(null);
+  /** Everything found since the camera opened, newest first. */
+  const [finds, setFinds] = useState<Found[]>(() => aside);
   const [problem, setProblem] = useState<MissInfo | null>(null);
   /** Nothing found in the live view. The camera keeps looking, so this only informs. */
   const [miss, setMiss] = useState<MissInfo | null>(null);
@@ -122,6 +139,10 @@ export function Scanner() {
   const [steady, setSteady] = useState(0);
   const [torch, setTorch] = useState<boolean | null>(null);
   const [dropping, setDropping] = useState(false);
+
+  useEffect(() => {
+    aside = [];
+  }, []);
 
   useEffect(() => {
     let stream: MediaStream | undefined;
@@ -155,7 +176,7 @@ export function Scanner() {
     const v = video.current!;
     const g = file ? null : watchCanvas();
     const before = g && thumbnail(g, v);
-    const image = file?.src ?? draw(v, onScreen(v));
+    const image = file?.src ?? draw(v, onScreen(v), MAX_SIDE);
     setBusy(true);
     setMiss(null);
     setSteady(0);
@@ -189,16 +210,21 @@ export function Scanner() {
             ),
           ),
         );
+        const keys = found.map(findKey);
+        setFinds((old) => [...found, ...old.filter((f) => !keys.includes(findKey(f)))]);
         // The same answer again must not replay over the card someone is reading.
         setShown((now) => (now && sameBrands(now.found, found) ? now : { key: mine, found: placed, area }));
       } else {
         const info = {
           key: mine,
           title: thing ? `Looks like ${thing}` : "Nothing to read here",
-          detail: "We can't see a brand on it. Turn the logo to the camera or move closer.",
+          detail: /receipt|bill|invoice/i.test(thing ?? "")
+            ? "Choose Receipt at the top to read it."
+            : "We can't see a brand on it. Turn the logo to the camera or move closer.",
         };
         navigator.vibrate?.([12, 60, 12]);
-        if (file)
+        if (file && /receipt|bill|invoice/i.test(thing ?? "")) setProblem(info);
+        else if (file)
           setProblem({ ...info, detail: "We can't see a brand on it. Try a photo where the logo shows." });
         // A glance at the table must not take away the answer someone is still reading.
         else setMiss(info);
@@ -211,9 +237,40 @@ export function Scanner() {
     setBusy(false);
   }, []);
 
+  /** Without `file` the live view is read. */
+  const read = async (file?: Photo) => {
+    const mine = ++turn.current;
+    const v = video.current!;
+    const src = file?.src ?? draw(v, onScreen(v), MAX_SIDE_RECEIPT);
+    // The picture stands still while it is read, so the phone can be put down.
+    if (!file) setPhoto({ src, area: WHOLE });
+    setBusy(true);
+    try {
+      const r = await api.receipt(src);
+      if (mine !== turn.current) return;
+      if (r.items.length) {
+        navigator.vibrate?.(18);
+        const id = receiptId(r);
+        const items = r.items.map((i) => ({ ...i, brand: i.brand && known(i.brand) }));
+        writeLocal(RECEIPTS, (text) => JSON.stringify(addReceipt(parseReceipts(text), { ...r, items }, id)));
+        return router.push(`/receipt/${id}`);
+      }
+      navigator.vibrate?.([12, 60, 12]);
+      setProblem({
+        key: mine,
+        title: "No receipt to read",
+        detail: "Lay it flat in good light, with every line in the picture.",
+      });
+    } catch (e) {
+      if (mine !== turn.current) return;
+      setProblem({ key: mine, title: "That scan didn't work", detail: messageOf(e) });
+    }
+    setBusy(false);
+  };
+
   const watching = camera === "on" && !busy && !photo && !problem;
   useEffect(() => {
-    if (!watching) return;
+    if (!watching || receipt) return;
     const g = watchCanvas();
     const timer = setInterval(() => {
       const v = video.current;
@@ -225,7 +282,7 @@ export function Scanner() {
       void look();
     }, WATCH_MS);
     return () => clearInterval(timer);
-  }, [watching, look, byHand]);
+  }, [watching, receipt, look, byHand]);
 
   /** Back to the live view, ready to look at the same thing again. */
   const reset = () => {
@@ -238,16 +295,23 @@ export function Scanner() {
     setProblem(null);
   };
 
+  /** One of the earlier finds, instead of whatever is on screen now. */
+  const openAgain = (f: Found) => {
+    reset();
+    setShown({ key: turn.current, found: [f], area: WHOLE, again: true });
+  };
+
   const fromFile = async (file: File | undefined) => {
     if (!file) return;
     reset();
     try {
       const bmp = await createImageBitmap(file);
-      const src = draw(bmp, { x: 0, y: 0, w: bmp.width, h: bmp.height });
+      const whole = { x: 0, y: 0, w: bmp.width, h: bmp.height };
+      const src = draw(bmp, whole, receipt ? MAX_SIDE_RECEIPT : MAX_SIDE);
       const area = fitted(bmp.width, bmp.height);
       bmp.close();
       setPhoto({ src, area });
-      await look({ src, area });
+      await (receipt ? read : look)({ src, area });
     } catch {
       setProblem({ key: 0, title: "We can't open that file", detail: "Choose a JPG or PNG photo." });
     }
@@ -274,25 +338,36 @@ export function Scanner() {
     }
   };
 
-  const tip = busy
-    ? shown
-      ? "Looking again"
-      : "Finding the company"
-    : camera !== "on" || photo || problem
-      ? null
-      : shown
-        ? "Added to your shelf"
-        : byHand || autos.current >= AUTO_MAX
-          ? "Tap the button to scan"
-          : miss
-            ? "Still looking"
-            : "Point at any product or logo";
+  const tip = receipt
+    ? busy
+      ? "Reading your receipt"
+      : camera !== "on" || photo || problem
+        ? null
+        : "Fit the receipt inside"
+    : busy
+      ? shown
+        ? "Looking again"
+        : "Finding the company"
+      : camera !== "on" || photo || problem
+        ? null
+        : shown
+          ? shown.again
+            ? "Found earlier"
+            : "Added to your shelf"
+          : byHand || autos.current >= AUTO_MAX
+            ? "Tap the button to scan"
+            : miss
+              ? "Still looking"
+              : "Point at any product or logo";
 
   return (
     <MotionConfig reducedMotion="user">
       <main
         style={ON_VIDEO}
         className="fixed inset-0 overflow-hidden bg-[#101218] text-white"
+        onClickCapture={(e) => {
+          if ((e.target as Element).closest('a[href^="/brand/"]')) aside = finds;
+        }}
         onDragOver={(e) => {
           if (!e.dataTransfer.types.includes("Files")) return;
           e.preventDefault();
@@ -307,7 +382,7 @@ export function Scanner() {
           void fromFile(e.dataTransfer.files[0]);
         }}
       >
-        <h1 className="sr-only">Scan a product or logo</h1>
+        <h1 className="sr-only">{receipt ? "Scan a receipt" : "Scan a product or logo"}</h1>
         <video ref={video} playsInline muted className="absolute inset-0 size-full object-cover" />
         {photo && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -320,10 +395,10 @@ export function Scanner() {
 
         <AnimatePresence>
           {!shown && !problem && (busy || camera === "on") && (
-            <Frame key="frame" steady={steady} busy={busy} missed={miss?.key ?? 0} />
+            <Frame key={mode} tall={receipt} steady={steady} busy={busy} missed={miss?.key ?? 0} />
           )}
         </AnimatePresence>
-        {shown && <Locks key={shown.key} shown={shown} />}
+        {shown && !shown.again && <Locks key={shown.key} shown={shown} />}
 
         {dropping && (
           <div className="pointer-events-none absolute inset-4 z-20 grid place-items-center rounded-[40px] border-4 border-dashed border-white bg-black/50">
@@ -352,6 +427,36 @@ export function Scanner() {
             )}
           </div>
           <span className="w-11" />
+        </div>
+
+        <div
+          role="radiogroup"
+          aria-label="What to scan"
+          className="glass-video absolute top-[calc(max(14px,env(safe-area-inset-top))+56px)] left-1/2 z-10 flex -translate-x-1/2 rounded-full p-1"
+        >
+          {(["brand", "receipt"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={m === mode}
+              onClick={() => {
+                if (m === mode) return;
+                reset();
+                setMode(m);
+              }}
+              className="relative h-11 rounded-full px-5 text-[15px] font-semibold transition aria-checked:text-black"
+            >
+              {m === mode && (
+                <motion.span
+                  layoutId="scan-mode"
+                  className="absolute inset-0 rounded-full bg-white"
+                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                />
+              )}
+              <span className="relative">{m === "brand" ? "Brand" : "Receipt"}</span>
+            </button>
+          ))}
         </div>
 
         {camera === "off" && !photo && !problem && (
@@ -391,7 +496,7 @@ export function Scanner() {
                     type="button"
                     aria-label="Scan now"
                     disabled={!watching}
-                    onClick={() => void look()}
+                    onClick={() => void (receipt ? read() : look())}
                     className="glass-video grid size-20 place-items-center rounded-full transition active:scale-95 disabled:opacity-40"
                   >
                     <span className="size-16 rounded-full bg-white" />
@@ -410,14 +515,17 @@ export function Scanner() {
                 </div>
               )}
               <p className="glass-video mt-4 rounded-full px-4 py-1.5 text-center text-[13px]">
-                {camera === "off"
-                  ? "The photo you choose goes to our AI"
-                  : byHand
-                    ? "The button sends a photo to our AI"
-                    : "Holding still sends a photo to our AI"}
+                {receipt
+                  ? "Our AI reads the photo, and we don't keep it"
+                  : camera === "off"
+                    ? "The photo you choose goes to our AI"
+                    : byHand
+                      ? "The button sends a photo to our AI"
+                      : "Holding still sends a photo to our AI"}
               </p>
             </>
           )}
+          {!receipt && finds.length > 0 && <Earlier finds={finds} shown={shown} onOpen={openAgain} />}
         </div>
       </main>
     </MotionConfig>
@@ -455,11 +563,22 @@ const CORNERS = [
 ];
 
 /** Closes in as the phone is held still, and shakes its head when `missed` changes. While the answer is on its way, a bar sweeps through it. */
-function Frame({ steady, busy, missed }: { steady: number; busy: boolean; missed: number }) {
+function Frame({
+  steady,
+  busy,
+  missed,
+  tall,
+}: {
+  steady: number;
+  busy: boolean;
+  missed: number;
+  /** For the long strip of a receipt. */
+  tall: boolean;
+}) {
   return (
     <motion.div
       aria-hidden
-      className="pointer-events-none absolute top-[42%] left-1/2 h-[min(46vh,360px)] w-[min(74vw,320px)]"
+      className={`pointer-events-none absolute left-1/2 ${tall ? "top-[47%] h-[56vh] w-[min(78vw,360px)]" : "top-[42%] h-[min(46vh,360px)] w-[min(74vw,320px)]"}`}
       style={{ x: "-50%", y: "-50%" }}
       initial={{ scale: 1.2, opacity: 0 }}
       animate={{ scale: busy ? 0.86 : 1 - steady * 0.1, opacity: busy ? 1 : 0.75 + steady * 0.25 }}

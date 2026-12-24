@@ -325,7 +325,7 @@ function Themes() {
 
 function Fact({ icon, children }: { icon: IconName; children: ReactNode }) {
   return (
-    <li className="flex gap-3">
+    <li className="icon-host flex gap-3">
       <Icon name={icon} className="mt-px text-t2" />
       <span>{children}</span>
     </li>

@@ -39,8 +39,8 @@ await shoot(
   "app/opengraph-image.jpg",
   1200,
   630,
-  `<style>@font-face{font-family:Inter;src:url(${data("assets/inter-bold.woff", "font/woff")});font-weight:700}</style>
-<div style="position:relative;overflow:hidden;width:1200px;height:630px;background:url(${art("sky")}) 50% 72%/cover;color:#fff;font:700 104px/1.02 Inter;letter-spacing:-.045em;text-shadow:0 3px 20px rgb(8 40 100/.55)">
+  `<style>@font-face{font-family:Nunito;src:url(${data("assets/nunito-bold.woff", "font/woff")});font-weight:700}</style>
+<div style="position:relative;overflow:hidden;width:1200px;height:630px;background:url(${art("sky")}) 50% 72%/cover;color:#fff;font:700 104px/1.02 Nunito;letter-spacing:-.045em;text-shadow:0 3px 20px rgb(8 40 100/.55)">
 <div style="position:absolute;left:68px;top:56px;font-size:50px">ybrand</div>
 <div style="position:absolute;left:68px;top:172px">Be more<br>than a<br>customer</div>
 <div style="position:absolute;left:68px;top:532px;font-size:35px;letter-spacing:-.03em">Own a piece of the brands you love, from $1</div>

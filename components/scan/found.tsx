@@ -11,7 +11,13 @@ import { pct, price } from "@/lib/format";
 
 /** Where the checked picture lies on the page, as shares of it. */
 export type Area = { left: number; top: number; width: number; height: number };
-export type Shown = { key: number; found: Found[]; area: Area };
+export type Shown = {
+  key: number;
+  found: Found[];
+  area: Area;
+  /** Opened again from the row of earlier finds, so there is no product in view to play the arrival on. */
+  again?: boolean;
+};
 
 /** How long a logo stays on its product before it moves down into the card. */
 const ON_PRODUCT_MS = 950;
@@ -21,11 +27,13 @@ const ROOM = 0.045;
 const MIDDLE = { x: 0.2, y: 0.24, w: 0.6, h: 0.36 };
 
 const logoId = (key: number, i: number) => `scan-${key}-${i}`;
+/** What makes two finds the same company. */
+export const findKey = (f: Found) => f.brand?.id ?? f.company;
 const nameOf = (f: Found) => f.brand?.name ?? f.company;
 
 /** True once the logos should be in the card. Both halves of the hand-over run the same clock. */
-function useSettled(): boolean {
-  const [settled, setSettled] = useState(false);
+function useSettled(atOnce = false): boolean {
+  const [settled, setSettled] = useState(atOnce);
   useEffect(() => {
     const t = setTimeout(() => setSettled(true), ON_PRODUCT_MS);
     return () => clearTimeout(t);
@@ -117,7 +125,7 @@ function Price({ b }: { b: Market }) {
 
 /** What was found. Neutral glass: the logo is the only colour, and it lands here from the product. */
 export function Answer({ shown, onClose }: { shown: Shown; onClose: () => void }) {
-  const settled = useSettled();
+  const settled = useSettled(shown.again);
   if (!settled) return null;
   const only = shown.found.length === 1 ? shown.found[0]! : null;
   return (
@@ -149,6 +157,46 @@ export function Answer({ shown, onClose }: { shown: Shown; onClose: () => void }
         </ul>
       )}
     </motion.section>
+  );
+}
+
+/** Everything found since the camera opened, newest first. Tapping one opens its answer again. */
+export function Earlier({
+  finds,
+  shown,
+  onOpen,
+}: {
+  finds: Found[];
+  shown: Shown | null;
+  onOpen: (f: Found) => void;
+}) {
+  return (
+    <ul
+      aria-label="Found since you opened the camera"
+      className="mt-3 flex max-w-full gap-2.5 overflow-x-auto p-1 [scrollbar-width:none]"
+    >
+      {finds.map((f) => {
+        const open = !!shown?.found.some((s) => findKey(s) === findKey(f));
+        return (
+          <motion.li
+            key={findKey(f)}
+            layout
+            initial={{ opacity: 0, scale: 0.4 }}
+            animate={{ opacity: 1, scale: 1 }}
+          >
+            <button
+              type="button"
+              aria-label={`Show ${nameOf(f)} again`}
+              aria-pressed={open}
+              onClick={() => onOpen(f)}
+              className="block rounded-full text-[18px] outline-white transition active:scale-90 aria-pressed:outline-3"
+            >
+              <CompanyLogo src={f.brand ? f.brand.image : f.logo} name={nameOf(f)} size={48} />
+            </button>
+          </motion.li>
+        );
+      })}
+    </ul>
   );
 }
 

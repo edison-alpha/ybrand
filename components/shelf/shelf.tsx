@@ -1,9 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { motion, MotionConfig } from "motion/react";
+import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { CompanyLogo } from "@/components/brand/company-logo";
 import { useLogos } from "@/components/brand/use-logos";
 import { Icon } from "@/components/icons/icon";
@@ -79,7 +79,14 @@ function EmptySlot({ after }: { after: number }) {
         opacity="0.6"
       />
       {after === 0 && (
-        <path d="M26 19v14M19 26h14" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" />
+        <path
+          className="mv"
+          style={{ "--m": "i-turn", "--r": "90deg", "--o": "26px 26px" } as CSSProperties}
+          d="M26 19v14M19 26h14"
+          stroke="currentColor"
+          strokeWidth="2.25"
+          strokeLinecap="round"
+        />
       )}
     </svg>
   );
@@ -103,7 +110,7 @@ export function ShelfStrip() {
           <Icon name="chev-right" size={16} />
         </span>
       </Link>
-      <div className="pointer-events-none mt-3 flex justify-between">
+      <div className="pointer-events-none mt-3 flex justify-between max-[349px]:[&>:last-child]:hidden">
         {Array.from({ length: slots }, (_, i) => {
           const item = items[i];
           return item ? (
@@ -136,10 +143,53 @@ export function ShelfStrip() {
   );
 }
 
+/** How long a removal can be taken back. */
+const UNDO_MS = 7000;
+
 /** Every brand found or owned: three to a plank on a phone, more where there is room. */
 export function Shelf() {
   const items = useShelf();
   const [open, setOpen] = useState<ShelfView | null>(null);
+  /** Keys of the chosen brands, or null when not choosing. */
+  const [chosen, setChosen] = useState<string[] | null>(null);
+  /** The shelf as it was before the last removal. */
+  const [undo, setUndo] = useState<{ text: string; count: number } | null>(null);
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => setUndo(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [undo]);
+
+  // What is owned stays: it is in the wallet, not only on the shelf.
+  const removable = items.filter((i) => !isOwned(i)).map(shelfKey);
+  const notForSale = items.filter((i) => !isOwned(i) && !i.brand).map(shelfKey);
+  const marked = (chosen ?? []).filter((k) => removable.includes(k));
+  const allNotForSale = notForSale.length > 0 && notForSale.every((k) => marked.includes(k));
+  const toggle = (key: string) =>
+    setChosen(marked.includes(key) ? marked.filter((k) => k !== key) : [...marked, key]);
+  const remove = (keys: string[]) => {
+    writeLocal(SHELF, (text) => {
+      setUndo({ text, count: keys.length });
+      return JSON.stringify(parseShelf(text).filter((i) => !keys.includes(shelfKey(i))));
+    });
+    setChosen(null);
+  };
+  const undoBar = (
+    <BottomBar show={!!undo && !chosen}>
+      <span role="status" className="flex-1 pl-3 font-semibold">
+        {undo?.count} removed
+      </span>
+      <Button
+        className="rounded-full"
+        onClick={() => {
+          if (undo) writeLocal(SHELF, () => undo.text);
+          setUndo(null);
+        }}
+      >
+        Undo
+      </Button>
+    </BottomBar>
+  );
   const tablet = useMedia("(min-width: 640px)");
   const desktop = useMedia("(min-width: 1024px)");
   const perRow = desktop ? 6 : tablet ? 4 : 3;
@@ -150,11 +200,14 @@ export function Shelf() {
 
   if (!items.length)
     return (
-      <Card className="mt-6 px-5 py-9 text-center">
-        <h2 className="text-[20px] font-bold tracking-tight">Your shelf is empty</h2>
-        <p className="mt-1 mb-5 text-t2">Start with what&apos;s near you: a drink, a shoe, your phone.</p>
-        <ScanLink />
-      </Card>
+      <>
+        <Card className="mt-6 px-5 py-9 text-center">
+          <h2 className="text-[20px] font-bold tracking-tight">Your shelf is empty</h2>
+          <p className="mt-1 mb-5 text-t2">Start with what&apos;s near you: a drink, a shoe, your phone.</p>
+          <ScanLink />
+        </Card>
+        {undoBar}
+      </>
     );
 
   return (
@@ -175,7 +228,30 @@ export function Shelf() {
         </span>
       </div>
 
-      <div className="mt-7 grid gap-7 lg:mt-12 lg:gap-12">
+      {removable.length > 0 && (
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <Button className="rounded-full" onClick={() => setChosen(chosen ? null : [])}>
+            {chosen ? "Cancel" : "Select"}
+          </Button>
+          {chosen && notForSale.length > 0 && (
+            <Button
+              className="rounded-full"
+              aria-pressed={allNotForSale}
+              onClick={() =>
+                setChosen(
+                  allNotForSale
+                    ? marked.filter((k) => !notForSale.includes(k))
+                    : [...new Set([...marked, ...notForSale])],
+                )
+              }
+            >
+              {allNotForSale && <Icon name="tick" size={18} />} Not for sale ({notForSale.length})
+            </Button>
+          )}
+        </div>
+      )}
+
+      <div className="mt-7 grid gap-7 lg:mt-10 lg:gap-12">
         {rows.map((row, r) => (
           <div key={row.map(shelfKey).join()}>
             <ul className="grid" style={{ gridTemplateColumns: `repeat(${perRow}, 1fr)` }}>
@@ -183,10 +259,13 @@ export function Shelf() {
                 <li key={shelfKey(item)} className="relative">
                   <button
                     type="button"
-                    onClick={() => setOpen(item)}
-                    className="flex w-full flex-col items-center"
+                    onClick={() => (chosen ? toggle(shelfKey(item)) : setOpen(item))}
+                    disabled={!!chosen && isOwned(item)}
+                    aria-pressed={chosen ? marked.includes(shelfKey(item)) : undefined}
+                    className="flex w-full flex-col items-center transition-opacity disabled:opacity-35"
                   >
                     <motion.span
+                      className="relative"
                       initial={{ y: -46, opacity: 0, rotate: -12 }}
                       animate={{ y: 0, opacity: 1, rotate: 0 }}
                       whileHover={{ y: -8 }}
@@ -199,6 +278,7 @@ export function Shelf() {
                       }}
                     >
                       <Coin item={item} size={88} />
+                      {chosen && !isOwned(item) && <Check on={marked.includes(shelfKey(item))} />}
                     </motion.span>
                     {/* Leaves room for the plank, which is one piece across the row. */}
                     <span className="h-7" />
@@ -219,8 +299,51 @@ export function Shelf() {
           </div>
         ))}
       </div>
-      {open && <Details item={open} onClose={() => setOpen(null)} />}
+      {open && (
+        <Details item={open} onClose={() => setOpen(null)} onRemove={() => remove([shelfKey(open)])} />
+      )}
+      <BottomBar show={!!chosen}>
+        <span role="status" className="flex-1 pl-3 font-semibold tabular-nums">
+          {marked.length ? `${marked.length} selected` : "Tap what you want to remove"}
+        </span>
+        {marked.length > 0 && (
+          <Button className="rounded-full text-neg!" onClick={() => remove(marked)}>
+            Remove
+          </Button>
+        )}
+      </BottomBar>
+      {undoBar}
     </MotionConfig>
+  );
+}
+
+/** The mark on a coin while choosing. */
+function Check({ on }: { on: boolean }) {
+  return (
+    <span
+      className={`absolute -top-1 -right-1 grid size-7.5 place-items-center rounded-full border-2 transition ${on ? "border-bg bg-ac text-acink" : "border-t3 bg-bg"}`}
+    >
+      {on && <Icon name="tick" size={18} />}
+    </span>
+  );
+}
+
+/** Floats over the shelf; on a phone just above the tab bar. */
+function BottomBar({ show, children }: { show: boolean; children: ReactNode }) {
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.div
+          className="glass fixed inset-x-4 bottom-[calc(max(14px,env(safe-area-inset-bottom))+72px)] z-30 mx-auto flex h-15 max-w-100 items-center gap-3 rounded-full p-2 lg:bottom-6"
+          initial={{ y: 24, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: 24, opacity: 0 }}
+          transition={{ type: "spring", stiffness: 420, damping: 32 }}
+        >
+          {children}
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -235,7 +358,15 @@ function ScanLink() {
   );
 }
 
-function Details({ item, onClose }: { item: ShelfView; onClose: () => void }) {
+function Details({
+  item,
+  onClose,
+  onRemove,
+}: {
+  item: ShelfView;
+  onClose: () => void;
+  onRemove: () => void;
+}) {
   return (
     <TitledModal title={item.product ?? "On your shelf"} onClose={onClose}>
       <div className="flex flex-col items-center text-center">
@@ -266,17 +397,14 @@ function Details({ item, onClose }: { item: ShelfView; onClose: () => void }) {
       )}
       {!isOwned(item) && (
         <Button
-          variant="ghost"
           wide
-          className="mt-2 rounded-full"
+          className={`rounded-full text-neg! ${item.brand ? "mt-2" : "mt-6"}`}
           onClick={() => {
-            writeLocal(SHELF, (text) =>
-              JSON.stringify(parseShelf(text).filter((i) => shelfKey(i) !== shelfKey(item))),
-            );
+            onRemove();
             onClose();
           }}
         >
-          Take it off the shelf
+          Remove from shelf
         </Button>
       )}
     </TitledModal>

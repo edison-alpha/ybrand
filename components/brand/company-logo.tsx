@@ -3,6 +3,8 @@ import { inCatalog } from "@/lib/catalog";
 import { art } from "@/lib/welcome-art";
 
 export const USDC_LOGO = "/brand/usdc.png";
+/** Pictures that fill their square without a frame. */
+const FRAMELESS = /finnhub_logo|-icon-|-official/;
 
 /**
  * Round company logo; the first letter stands in when there is no picture. `size` is in pixels, or any CSS length. With
@@ -50,10 +52,10 @@ export function CompanyLogo({
           src={src}
           alt=""
           className={
-            // A website's icon comes in any shape, so it sits whole inside the white circle.
-            src.startsWith("data:")
+            // A website's icon, or a logo we keep ourselves, comes in any shape, so it sits whole inside the white circle.
+            src.startsWith("data:") || src.startsWith("/stocks/")
               ? "size-[64%] object-contain"
-              : `size-full object-cover ${src === USDC_LOGO ? "" : "scale-(--logo-zoom,1.42)"}`
+              : `size-full object-cover ${src === USDC_LOGO || FRAMELESS.test(src) ? "" : "scale-(--logo-zoom,1.42)"}`
           }
         />
       ) : (

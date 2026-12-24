@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <Page
+      footer
       hero={
         <PageTitle text="You already pay these companies every week. ybrand shows you who they are and lets you own a piece of them.">
           How it works

@@ -17,7 +17,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const name = known?.name ?? listed?.name ?? null;
   const src = savedLogo(id) ?? listed?.image;
   const [font, icon, logo] = await Promise.all([
-    readFile(join(process.cwd(), "assets/inter-bold.woff")),
+    readFile(join(process.cwd(), "assets/nunito-bold.woff")),
     readFile(join(process.cwd(), "public/icon-192.png")),
     // The line works without the logo, so an outage must not leave a broken preview.
     src
@@ -40,7 +40,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         padding: 72,
         background: back,
         color: ink,
-        fontFamily: "Inter",
+        fontFamily: "Nunito",
       }}
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -76,7 +76,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         <div style={{ display: "flex", marginTop: 22, fontSize: 44 }}>From $1</div>
       </div>
     </div>,
-    { ...size, fonts: [{ name: "Inter", data: font, weight: 700 }] },
+    { ...size, fonts: [{ name: "Nunito", data: font, weight: 700 }] },
   );
 }
 
