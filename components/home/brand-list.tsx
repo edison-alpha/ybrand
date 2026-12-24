@@ -6,16 +6,18 @@ import { useDeferredValue, useEffect, useRef } from "react";
 import { CoinGeckoCredit } from "@/components/brand/coingecko";
 import { CompanyLogo } from "@/components/brand/company-logo";
 import { useStockLogos } from "@/components/brand/use-logos";
+import { DesktopSearch } from "@/components/home/search-field";
 import { ShelfStrip } from "@/components/shelf/shelf";
 import { Icon } from "@/components/icons/icon";
 import { ViewIcon } from "@/components/icons/view-icon";
 import { Card } from "@/components/ui/card";
+import { Change } from "@/components/ui/change";
 import { SkeletonRow } from "@/components/ui/skeleton";
 import { api, messageOf } from "@/lib/api";
 import { brandSurface } from "@/lib/brand-colors";
 import { pct, price } from "@/lib/format";
 import { PICKS, useLocalFlag, useLocalText } from "@/lib/hooks/use-local-flag";
-import { setSearch, useSearch } from "@/lib/search";
+import { useSearch } from "@/lib/search";
 
 export type Row = {
   id: string;
@@ -30,7 +32,6 @@ export type Row = {
 
 /** Search over product names and companies, then the brands as cards or a list. Others come from CoinGecko's list. */
 export function BrandList({ rows: listed }: { rows: Row[] }) {
-  const field = useRef<HTMLInputElement>(null);
   const picks = useLocalText(PICKS)[0].split(",");
   const rows = [
     ...listed.filter((r) => picks.includes(r.id)),
@@ -52,6 +53,19 @@ export function BrandList({ rows: listed }: { rows: Row[] }) {
   }, [open]);
   const [asList, setAsList] = useLocalFlag("brands-list");
   const q = useDeferredValue(text.trim().toLowerCase());
+  // On a computer the field is at the foot of the screen: a search brings its results into view, clearing it goes back.
+  const end = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLDivElement>(null);
+  const last = useRef(q);
+  const before = useRef<number | null>(null);
+  useEffect(() => {
+    const was = last.current;
+    last.current = q;
+    if (was === q || !window.matchMedia("(min-width: 64rem)").matches) return;
+    if (!was) before.current = window.scrollY;
+    if (q) heading.current?.scrollIntoView();
+    else if (before.current != null) window.scrollTo(0, before.current);
+  }, [q]);
   const shown = q ? rows.filter((r) => `${r.name} ${r.makes} ${r.symbol}`.toLowerCase().includes(q)) : rows;
   const more = useQuery({
     queryKey: ["search", q],
@@ -86,38 +100,8 @@ export function BrandList({ rows: listed }: { rows: Row[] }) {
   const searching = q.length > 1 && more.isPending;
 
   return (
-    <div ref={top} className={open ? "min-h-dvh scroll-mt-4" : undefined}>
-      <div className="sticky top-20 z-20 flex max-lg:hidden">
-        <label className="glass-clear flex h-15 flex-1 items-center gap-2.5 rounded-full pr-1 pl-4.5 focus-within:outline-2 focus-within:outline-t1">
-          <Icon name="search" />
-          <span className="sr-only">Search a product or company</span>
-          <input
-            ref={field}
-            type="search"
-            enterKeyHint="search"
-            // Results come while typing, so the search key only has to put the keyboard away.
-            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-            value={text}
-            onChange={(e) => setSearch({ text: e.target.value })}
-            placeholder="iPhone, Sprite, Nike"
-            autoComplete="off"
-            className="h-full flex-1 bg-transparent text-[17px] outline-none placeholder:text-t3 [&::-webkit-search-cancel-button]:hidden"
-          />
-          {text && (
-            <button
-              type="button"
-              aria-label="Clear the search"
-              onClick={() => {
-                setSearch({ text: "" });
-                field.current?.focus();
-              }}
-              className="grid size-11 shrink-0 place-items-center rounded-full text-t2 transition active:scale-90"
-            >
-              <Icon name="close" />
-            </button>
-          )}
-        </label>
-      </div>
+    <div ref={top} className={`relative ${open ? "min-h-dvh scroll-mt-4" : q ? "lg:min-h-dvh" : ""}`}>
+      <DesktopSearch end={end} />
 
       {!q && !open && <ShelfStrip />}
       {!q && !open && (
@@ -137,7 +121,10 @@ export function BrandList({ rows: listed }: { rows: Row[] }) {
         </Link>
       )}
 
-      <div className="mt-6 mb-2.5 flex items-center justify-between px-1 lg:mt-10 lg:mb-4 lg:px-0">
+      <div
+        ref={heading}
+        className="mt-6 mb-2.5 flex scroll-mt-24 items-center justify-between px-1 lg:mt-10 lg:mb-4 lg:px-0"
+      >
         <h2 className="text-[26px] font-extrabold tracking-[-0.03em] lg:text-[36px]">Brands</h2>
         <div role="radiogroup" aria-label="Show brands as" className="glass-flat flex rounded-full p-1">
           {(["cards", "list"] as const).map((kind) => (
@@ -189,14 +176,17 @@ export function BrandList({ rows: listed }: { rows: Row[] }) {
           <CoinGeckoCredit lead="Prices from" />
         </p>
       </div>
+      <div ref={end} className="absolute bottom-0" />
     </div>
   );
 }
 
-function Change({ value }: { value: number | null }) {
+function Today({ value }: { value: number | null }) {
   if (value == null) return null;
   return (
-    <span className={`block text-[13px] tabular-nums ${value < 0 ? "text-neg" : "text-pos"}`}>
+    <span
+      className={`block text-[13px] tabular-nums ${Math.abs(value) < 0.05 ? "" : value < 0 ? "text-neg" : "text-pos"}`}
+    >
       {pct(value, 1)} today
     </span>
   );
@@ -215,9 +205,11 @@ function CompanyCard({ r }: { r: Row }) {
           <CompanyLogo src={r.image} name={r.name} brand={r.id} size={92} />
         </span>
         {r.change != null && (
-          <span className="rounded-full bg-s2 px-2.5 py-1 text-[13px] font-semibold tabular-nums">
-            {pct(r.change, 1)}
-            <span className="sr-only"> today</span>
+          <span className="text-[13px]">
+            <Change percent={r.change}>
+              {pct(r.change, 1)}
+              <span className="sr-only"> today</span>
+            </Change>
           </span>
         )}
       </span>
@@ -249,7 +241,7 @@ function CompanyRow({ r }: { r: Row }) {
       {r.price != null && (
         <span className="shrink-0 text-right">
           <span className="block font-semibold tabular-nums">{price(r.price)}</span>
-          <Change value={r.change} />
+          <Today value={r.change} />
         </span>
       )}
     </Link>

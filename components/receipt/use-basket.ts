@@ -3,6 +3,7 @@
 import { ApiError } from "@ybrand/sdk";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
+import { markSaved } from "@/components/shelf/streak";
 import { useSession } from "@/components/wallet/session-context";
 import { api, messageOf } from "@/lib/api";
 import { RECEIPTS, SHELF, writeLocal } from "@/lib/hooks/use-local-flag";
@@ -47,6 +48,7 @@ export function useBasket(id: string) {
       sent = true;
       const { signature } = await api.submit({ ...p, transaction }, token);
       mark(buy.brand, { state: "done", signature });
+      markSaved();
       const { brand, name, image } = buy;
       writeLocal(SHELF, (text) =>
         JSON.stringify(addTo(parseShelf(text), [{ brand, name, logo: image, product: null, fact: null }])),

@@ -6,6 +6,7 @@ import type { Holdings } from "@ybrand/sdk";
 import { CompanyLogo, USDC_LOGO } from "@/components/brand/company-logo";
 import { useLogos } from "@/components/brand/use-logos";
 import { Icon } from "@/components/icons/icon";
+import { markSaved } from "@/components/shelf/streak";
 import { AmountField } from "@/components/ui/amount-field";
 import { Button } from "@/components/ui/button";
 import { SuccessTick, TitledModal, useDismiss, WaitState } from "@/components/ui/modal";
@@ -280,8 +281,11 @@ export function Swap({ data, onClose, onAdd }: Props) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            void tx.run((wallet, token) =>
-              api.order({ from: from.value, to: to.value, ...amount.wanted, wallet }, token),
+            void tx.run(
+              (wallet, token) =>
+                api.order({ from: from.value, to: to.value, ...amount.wanted, wallet }, token),
+              // From dollars into a stock is saving; from one stock to another is not.
+              from.value === USDC ? markSaved : undefined,
             );
           }}
         >

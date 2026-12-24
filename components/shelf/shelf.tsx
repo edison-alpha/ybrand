@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import { CompanyLogo } from "@/components/brand/company-logo";
 import { useLogos } from "@/components/brand/use-logos";
 import { Icon } from "@/components/icons/icon";
+import { StreakBadge } from "@/components/shelf/streak";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { TitledModal } from "@/components/ui/modal";
@@ -104,7 +105,9 @@ export function ShelfStrip() {
         href={items.length ? "/shelf" : "/scan"}
         className="flex items-center justify-between gap-3 after:absolute after:inset-0 after:rounded-[28px]"
       >
-        <span className="text-[22px] font-extrabold tracking-[-0.03em]">My shelf</span>
+        <span className="flex items-center gap-2.5 text-[22px] font-extrabold tracking-[-0.03em]">
+          My shelf <StreakBadge />
+        </span>
         <span className="flex items-center gap-1 text-[15px] text-t2">
           {items.length > 0 && `${owned} of ${items.length} owned`}
           <Icon name="chev-right" size={16} />
@@ -212,7 +215,7 @@ export function Shelf() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="px-1 lg:max-w-130 lg:px-0">
+      <div className="mt-6 px-1 lg:max-w-130 lg:px-0">
         <p className="text-[17px] text-t2">
           {owned === items.length
             ? "You own a piece of everything here."

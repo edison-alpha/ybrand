@@ -9,6 +9,7 @@ import { ON_SKY } from "@/components/shell/page";
 import { GoogleButton } from "@/components/wallet/google-button";
 import { Backdrop } from "@/components/welcome/backdrop";
 import { Drift } from "@/components/welcome/drift";
+import { Movers } from "@/components/welcome/movers";
 import {
   Behind,
   Dollar,
@@ -148,6 +149,7 @@ export function Intro({
         </div>
 
         <div className="relative lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center lg:[zoom:var(--k)]">
+          <Movers brands={brands} />
           {/* Looks over the card's shoulder, and shows through its glass. */}
           <motion.img
             src={art("heart")}

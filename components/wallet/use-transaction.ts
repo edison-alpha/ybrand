@@ -10,7 +10,7 @@ type Step = { at: "form" } | { at: "busy" } | { at: "done"; signature: string };
 
 /**
  * `run` takes a call that prepares a transaction (api.order or api.transfer), has the person's wallet sign it and hands
- * it back for the fee signature and sending. Buy, swap and send all do this.
+ * it back for the fee signature and sending. Buy, swap and send all do this. `onDone` runs once the money has moved.
  */
 export function useTransaction(onBusy?: (busy: boolean) => void) {
   const session = useSession();
@@ -18,7 +18,10 @@ export function useTransaction(onBusy?: (busy: boolean) => void) {
   const [step, setStep] = useState<Step>({ at: "form" });
   const [error, setError] = useState<string | null>(null);
 
-  const run = async (prepare: (wallet: string, token: string | null) => Promise<Prepared>) => {
+  const run = async (
+    prepare: (wallet: string, token: string | null) => Promise<Prepared>,
+    onDone?: () => void,
+  ) => {
     setError(null);
     setStep({ at: "busy" });
     onBusy?.(true);
@@ -28,6 +31,7 @@ export function useTransaction(onBusy?: (busy: boolean) => void) {
       const p = await prepare(session.address, token);
       const r = await api.submit({ ...p, transaction: await session.sign(p.transaction) }, token);
       setStep({ at: "done", signature: r.signature });
+      onDone?.();
     } catch (e) {
       setError(messageOf(e));
       setStep({ at: "form" });

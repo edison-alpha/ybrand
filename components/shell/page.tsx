@@ -12,6 +12,10 @@ export const ON_SKY = {
   "--pos": "#ffffff",
   "--neg": "#ffffff",
   "--s2": "rgb(255 255 255 / 0.2)",
+  "--chip": "rgb(10 18 34 / 0.6)",
+  "--chip-blur": "blur(12px) saturate(160%)",
+  "--up": "#8df2bd",
+  "--down": "#ffc2c4",
 } as CSSProperties;
 
 /** The one width of the app. The top bar has the same. */
@@ -45,7 +49,9 @@ export function Hills({ children }: { children: ReactNode }) {
         fetchPriority="high"
         className="dusk absolute inset-0 -z-10 size-full object-cover object-[28%_100%]"
       />
-      <div className="text-shadow-[0_2px_14px_rgb(8_40_100/.45)]">{children}</div>
+      <div className="text-shadow-[0_2px_14px_rgb(8_40_100/.45)] [--number-shadow:drop-shadow(0_2px_7px_rgb(8_40_100/.4))]">
+        {children}
+      </div>
     </header>
   );
 }

@@ -85,6 +85,8 @@ export function createClient({ baseUrl, init }: Options) {
     brand: (id: string) => call<Brand>(brand(id)),
     /** One year of daily prices. */
     chart: (id: string) => call<Point[]>(brand(id, "/chart")),
+    /** The last 24 hours, a price every five minutes. */
+    day: (id: string) => call<Point[]>(brand(id, "/day")),
     /** Its tokens on Solana, the most liquid one first. Empty when it cannot be bought. */
     tokens: (id: string) => call<Token[]>(brand(id, "/tokens")),
     cost: (id: string) => call<Cost>(brand(id, "/cost"), { wait: 25 }),

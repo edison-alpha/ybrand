@@ -12,10 +12,7 @@ type Thing = { name: string; x: number; y: number; w: number; turn: number; near
 const THINGS: Thing[] = [
   { name: "coin-ybrand", x: 0.5, y: 69, w: 9, turn: 14, near: 0.9 },
   { name: "pillow-heart", x: 10, y: 24, w: 4.4, turn: -14, near: 0.35, wide: true },
-  { name: "dollar", x: 59, y: 18, w: 3.6, turn: 12, near: 0.15 },
-  { name: "burst", x: 73, y: 12, w: 4.4, turn: 8, near: 0.4 },
   { name: "pillow-check", x: 99, y: 60, w: 8, turn: -12, near: 0.8, wide: true },
-  { name: "pillow-up", x: 73, y: 87, w: 5, turn: 10, near: 0.5 },
 ];
 
 /** Balloons in the sky around the slides on a computer, so the whole screen is one scene. They move with the slides. */

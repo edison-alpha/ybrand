@@ -20,6 +20,8 @@ export const THEME = "theme";
 export const AVATAR = "avatar";
 /** The brands found or bought, as JSON. See lib/shelf.ts. */
 export const SHELF = "shelf";
+/** The days on which stock was bought. See lib/streak.ts. */
+export const SAVES = "saves";
 /** Receipts, as JSON. See lib/receipts.ts. */
 export const RECEIPTS = "receipts";
 /** The amount last chosen for a receipt: dollars, or "round". */

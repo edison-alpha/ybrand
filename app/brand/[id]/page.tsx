@@ -76,6 +76,7 @@ export default async function BrandPage({ params }: Props) {
               <div className="flex flex-col gap-3.5 lg:gap-5">
                 <Suspense fallback={<Skeleton className="h-68 w-full rounded-[32px]! lg:h-100" />}>
                   <Chart
+                    id={r.id}
                     points={points}
                     name={name}
                     now={now}
@@ -150,11 +151,13 @@ async function About({ r }: { r: Brand }) {
 type Loading<T> = Promise<T[] | null>;
 
 async function Chart({
+  id,
   points: loading,
   name,
   now,
   surface,
 }: {
+  id: string;
   surface: CSSProperties | undefined;
   points: Loading<Point>;
   name: string;
@@ -162,7 +165,7 @@ async function Chart({
 }) {
   const points = await loading;
   if (points && points.length > 1)
-    return <PriceChart points={points} now={now} name={name} surface={surface} />;
+    return <PriceChart id={id} points={points} now={now} name={name} surface={surface} />;
   return (
     <Card>
       {points ? (

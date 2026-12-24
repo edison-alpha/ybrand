@@ -48,7 +48,7 @@ export function TabBar() {
       ref={bar}
       style={{ translate: searching ? "-50% calc(var(--keyboard, 0px) * -1)" : "-50%" }}
       className={`fixed bottom-[max(14px,env(safe-area-inset-bottom))] left-1/2 z-30 h-15 overflow-hidden rounded-full transition-[width] duration-300 ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none lg:hidden ${
-        searching ? "glass w-[min(520px,calc(100vw-32px))] outline-2 outline-t1" : "glass-clear w-59"
+        searching ? "glass-search w-[min(520px,calc(100vw-32px))]" : "glass-clear w-59"
       }`}
     >
       {searching ? <SearchForm /> : <Tabs current={current} />}
@@ -109,7 +109,7 @@ function SearchForm() {
         onChange={(e) => setSearch({ text: e.target.value })}
         placeholder="iPhone, Sprite, Nike"
         autoComplete="off"
-        className="h-full flex-1 bg-transparent text-[17px] outline-none placeholder:text-t2 [&::-webkit-search-cancel-button]:hidden"
+        className="h-full flex-1 bg-transparent text-[17px] outline-none placeholder:text-t1 placeholder:opacity-75 [&::-webkit-search-cancel-button]:hidden"
       />
       <button
         type="button"

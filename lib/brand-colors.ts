@@ -16,10 +16,14 @@ export function inkOn(hex: string): { ink: "255 255 255" | "0 0 0"; contrast: nu
     : { ink: "0 0 0", contrast: (l + 0.05) / 0.05 };
 }
 
+/** Glass and text for a rise or a fall on a brand's colour: dark glass where white reads well, light glass elsewhere. */
+const ON_DARK = { "--chip": "rgb(8 12 20 / 0.38)", "--up": "#8df2bd", "--down": "#ffc2c4" };
+const ON_LIGHT = { "--chip": "rgb(255 255 255 / 0.5)", "--up": "#064a2a", "--down": "#8a0f18" };
+
 /**
  * Makes an element a surface in the company's own colour. It sets the app's tokens again for everything inside, so
  * normal components (chart, buttons, prices) get a readable colour without knowing where they are. Rises and falls
- * are told apart by their sign there, because green or red text would vanish on a green or red brand.
+ * get a piece of glass (components/ui/change.tsx), because green or red text alone would vanish on such a brand.
  */
 export function brandSurface(hex: string | null | undefined): CSSProperties | undefined {
   if (!hex) return undefined;
@@ -39,6 +43,7 @@ export function brandSurface(hex: string | null | undefined): CSSProperties | un
     "--pos": solid,
     "--neg": solid,
     "--s2": `rgb(${ink} / 0.18)`,
+    ...(ink === "0 0 0" ? ON_LIGHT : ON_DARK),
     "--glass-clear": `rgb(${ink} / 0.16)`,
     "--rim": `rgb(${ink} / 0.2)`,
     "--rim-low": "transparent",

@@ -6,6 +6,7 @@ import { useId, useRef, useState } from "react";
 import { Bought } from "@/components/buy/bought";
 import { AMOUNTS, BuyButton } from "@/components/buy/buy-button";
 import { HoldButton } from "@/components/buy/hold-button";
+import { markSaved } from "@/components/shelf/streak";
 import { GoogleButton } from "@/components/wallet/google-button";
 import { useSession } from "@/components/wallet/session-context";
 import { useTransaction } from "@/components/wallet/use-transaction";
@@ -214,7 +215,11 @@ function Sheet({
             label={usd == null ? "Buy" : `Hold to buy ${money(usd, usd % 1 ? 2 : 0)}`}
             disabled={usd == null}
             onDone={() =>
-              usd && void run((wallet, token) => api.order({ from: "usdc", to: brand, usd, wallet }, token))
+              usd &&
+              void run(
+                (wallet, token) => api.order({ from: "usdc", to: brand, usd, wallet }, token),
+                markSaved,
+              )
             }
           />
         )}
