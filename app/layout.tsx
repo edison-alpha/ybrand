@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Nunito } from "next/font/google";
+import { FocusFrame } from "@/components/shell/focus-frame";
 import { Scrollbar } from "@/components/shell/scrollbar";
 import { Splash } from "@/components/shell/splash";
 import { TabBar } from "@/components/shell/tab-bar";
@@ -68,6 +69,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <TopBar />
               {children}
               <TabBar />
+              <FocusFrame />
               <Scrollbar />
             </SessionProvider>
           </QueryProvider>

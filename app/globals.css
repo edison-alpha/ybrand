@@ -246,6 +246,92 @@ html[data-bar] ::-webkit-scrollbar-thumb {
   }
 }
 
+/* The viewfinder corners while the page scrolls (components/shell/focus-frame.tsx). */
+.focus-frame {
+  --inset: 5px;
+  --size: 28px;
+  --close: 4px;
+  position: fixed;
+  inset: max(var(--inset), env(safe-area-inset-top)) var(--inset)
+    max(var(--inset), env(safe-area-inset-bottom));
+  z-index: 35;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.focus-frame:not([data-state="away"]) {
+  opacity: 1;
+  transition-duration: 0.15s;
+}
+.focus-frame > span {
+  --out: 0px;
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  border: 0 solid var(--t1);
+  filter: drop-shadow(0 0 2px var(--bg));
+  translate: calc(var(--x) * var(--out)) calc(var(--y) * var(--out));
+  transition:
+    translate 0.32s cubic-bezier(0.3, 1.9, 0.5, 1),
+    border-color 0.2s;
+}
+/* Wide while moving, closed in once locked. */
+.focus-frame[data-state="locked"] > span {
+  --out: calc(var(--close) * -1);
+}
+.focus-frame > [data-corner="tl"] {
+  --x: -1;
+  --y: -1;
+  top: 0;
+  left: 0;
+  border-width: 3px 0 0 3px;
+  border-top-left-radius: 18px;
+}
+.focus-frame > [data-corner="tr"] {
+  --x: 1;
+  --y: -1;
+  top: 0;
+  right: 0;
+  border-width: 3px 3px 0 0;
+  border-top-right-radius: 18px;
+}
+.focus-frame > [data-corner="bl"] {
+  --x: -1;
+  --y: 1;
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 3px 3px;
+  border-bottom-left-radius: 18px;
+}
+.focus-frame > [data-corner="br"] {
+  --x: 1;
+  --y: 1;
+  right: 0;
+  bottom: 0;
+  border-width: 0 3px 3px 0;
+  border-bottom-right-radius: 18px;
+}
+.focus-frame[data-sky-top] > [data-corner^="t"],
+.focus-frame[data-sky-bottom] > [data-corner^="b"] {
+  border-color: #ffffff;
+  filter: drop-shadow(0 0 2px rgb(8 40 100 / 0.6));
+}
+@media (min-width: 1024px) {
+  .focus-frame {
+    --inset: 24px;
+    --size: 52px;
+    --close: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-frame > span {
+    transition: none;
+  }
+  .focus-frame[data-state="locked"] > span {
+    --out: 0px;
+  }
+}
+
 /* The welcome page grows with the screen: --k is how much bigger everything is than on a small laptop. */
 .welcome {
   --k: 1;
